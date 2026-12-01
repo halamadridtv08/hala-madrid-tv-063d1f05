@@ -1,5 +1,9 @@
 # Roadmap
 
+## Relais des articles vers le compte principal
+- [ ] Ajouter et tester le relais automatique, compte articles en priorité, compte principal en secours.
+- [ ] Déployer et vérifier la collecte d’articles avec les comptes existants.
+
 ## Terminé
 - [x] Bouton admin pour arrêter/reprendre la synchro Flashscore (interrupteur dans le panneau Import, testé : zéro appel Apify quand arrêté)
 - [x] Bascule automatique entre deux comptes Apify (code en place : compte principal puis compte de secours en cas de crédits épuisés)

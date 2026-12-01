@@ -1,4 +1,5 @@
 import { createClient } from 'npm:@supabase/supabase-js@2'
+import { crawlArticleTexts } from './apify-crawler.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -142,32 +143,6 @@ async function fetchOgImage(url: string): Promise<string | null> {
   } catch { return null }
 }
 
-async function crawlTexts(apifyKey: string, urls: string[]) {
-  const res = await fetch('https://api.apify.com/v2/acts/apify~website-content-crawler/run-sync-get-dataset-items?timeout=110', {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${apifyKey}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      startUrls: urls.map((url) => ({ url })),
-      crawlerType: 'cheerio',
-      maxCrawlDepth: 0,
-      maxCrawlPages: urls.length,
-      saveMarkdown: false,
-      removeCookieWarnings: true,
-    }),
-  })
-  if (!res.ok) throw new Error(`Apify HTTP ${res.status}: ${(await res.text()).slice(0, 200)}`)
-  const items = await res.json()
-  const map = new Map<string, { text: string; title: string }>()
-  for (const it of items ?? []) {
-    const key = it?.metadata?.canonicalUrl || it?.url
-    const val = { text: String(it?.text ?? ''), title: String(it?.metadata?.title ?? '') }
-    if (it?.url) map.set(it.url, val)
-    if (it?.loadedUrl) map.set(it.loadedUrl, val)
-    if (key) map.set(key, val)
-  }
-  return map
-}
-
 const STOP = new Set(['real', 'madrid', 'pour', 'dans', 'avec', 'sans', 'mais', 'plus', 'cette', 'sont', 'nous', 'vous', 'leur', 'leurs', 'apres', 'avant', 'contre', 'entre', 'tout', 'tous', 'deja', 'encore', 'merengue', 'merengues', 'club', 'officiel', 'video', 'selon', 'aussi', 'fait', 'faire'])
 function tokens(s: string) {
   const w = s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(/[^a-z0-9]+/)
@@ -268,11 +243,9 @@ Deno.serve(async (req) => {
     .eq('id', 1).or(`lock_until.is.null,lock_until.lt.${new Date().toISOString()}`).select('id')
   if (!locked?.length) return json({ ...result, scrape: { skipped: 'déjà en cours' } })
 
-  const apifyKey = Deno.env.get('APIFY_ARTICLES_API_KEY')
   const aiKey = Deno.env.get('LOVABLE_API_KEY')
-  const stats = { found: 0, newItems: 0, created: 0, skipped: 0, failed: 0, errors: [] as string[] }
+  const stats = { found: 0, newItems: 0, created: 0, skipped: 0, failed: 0, errors: [] as string[], apify_account: null as string | null, apify_fallback_used: false }
   try {
-    if (!apifyKey) throw new Error('Clé Apify articles (APIFY_ARTICLES_API_KEY) manquante')
     if (!aiKey) throw new Error('LOVABLE_API_KEY manquante')
 
     for (const src of s.source_urls as string[]) {
@@ -291,7 +264,10 @@ Deno.serve(async (req) => {
     const { data: pending } = await db.from('auto_article_items').select('*').eq('status', 'pending')
       .order('created_at', { ascending: false }).limit(s.max_articles_per_run)
     if (pending?.length) {
-      const texts = await crawlTexts(apifyKey, pending.map((p: { source_url: string }) => p.source_url))
+      const collection = await crawlArticleTexts(pending.map((p: { source_url: string }) => p.source_url), (name) => Deno.env.get(name))
+      const texts = collection.texts
+      stats.apify_account = collection.account
+      stats.apify_fallback_used = collection.fallbackUsed
       const { data: admin } = await db.from('user_roles').select('user_id').eq('role', 'admin').limit(1).single()
 
       // Anti-doublon : titres/textes déjà traités ces 4 derniers jours
