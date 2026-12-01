@@ -4,12 +4,15 @@
 - [x] Bouton admin pour arrêter/reprendre la synchro Flashscore (interrupteur dans le panneau Import, testé : zéro appel Apify quand arrêté)
 - [x] Bascule automatique entre deux comptes Apify (code en place : compte principal puis compte de secours en cas de crédits épuisés)
 - [x] FotMob : import des effectifs des équipes ADVERSes (jamais le Real Madrid) + classement LaLiga depuis le panneau admin
-- [x] Page Stats : classement, matchs en direct et résultats lus depuis la base du site (ne dépend plus du compte API-Football suspendu)
+- [x] Page Stats : priorité aux données locales pour classement et matchs ; API-Football reste un recours pour les données absentes.
+- [x] Réutiliser le compte Apify des articles comme secours des matchs, sans nouvelle connexion ni nouvelle clé (demande du 1 décembre).
+- [x] Arrêter Flashscore dans les réglages du site à la demande de l'utilisateur.
+- [x] Tester les règles de sélection du compte, d'arrêt et de protection de l'effectif Real Madrid : 4 tests réussis.
 
 ## En attente
-- [ ] Réutiliser le compte Apify des articles comme secours des matchs, sans nouvelle connexion ni nouvelle clé (demande du 1 décembre).
 - [ ] L'admin doit cliquer une fois « Mettre à jour le classement » (onglet Classement) pour remplir le classement LaLiga
-- [ ] Notes joueurs / Shotmap FotMob sur les pages de match (à faire plus tard)
+- [ ] Vérification du parcours admin connecté : session de test indisponible sur Supabase externe.
+- [ ] Notes joueurs / Shotmap : extension du chantier FotMob non livrée à cette étape, à reprendre après validation de l'import en administration.
 
 ## Contraintes validées par l'utilisateur
 - Effectif Real Madrid : gestion manuelle uniquement, ne jamais importer/écraser via FotMob
