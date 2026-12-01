@@ -7,7 +7,7 @@
 - [x] Page Stats : classement, matchs en direct et résultats lus depuis la base du site (ne dépend plus du compte API-Football suspendu)
 
 ## En attente
-- [ ] Clé API du second compte Apify à enregistrer (APIFY_API_KEY_BACKUP) — demandée à l'utilisateur
+- [ ] Réutiliser le compte Apify des articles comme secours des matchs, sans nouvelle connexion ni nouvelle clé (demande du 1 décembre).
 - [ ] L'admin doit cliquer une fois « Mettre à jour le classement » (onglet Classement) pour remplir le classement LaLiga
 - [ ] Notes joueurs / Shotmap FotMob sur les pages de match (à faire plus tard)
 

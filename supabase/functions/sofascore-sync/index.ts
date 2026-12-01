@@ -1,6 +1,7 @@
 // Real Madrid data sync via Flashscore (Apify actor extractify-labs~flashscore-extractor)
 // + FotMob match details (events, scorer names). Function name kept for backward compatibility.
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { canSwitchAccount, flashscoreEnabled, isProtectedSquad, matchAccounts } from './sync-policy.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -24,33 +25,33 @@ type Json = Record<string, any>;
 async function runActorRaw(actorId: string, input: Json): Promise<Json[]> {
   const lovableKey = Deno.env.get('LOVABLE_API_KEY');
   if (!lovableKey) throw new Error('LOVABLE_API_KEY manquant');
-  const accounts = [
-    { name: 'principal', key: Deno.env.get('APIFY_API_KEY') },
-    { name: 'secours', key: Deno.env.get('APIFY_API_KEY_BACKUP') },
-  ].filter((a) => a.key);
+  const accounts = matchAccounts((name) => Deno.env.get(name));
   if (!accounts.length) throw new Error('APIFY_API_KEY manquant (connecteur Apify non lié)');
   let lastError: Error | null = null;
   for (const account of accounts) {
     try {
-      return await runActorWithKey(actorId, input, lovableKey, account.key!, account.name);
+      return await runActorWithKey(actorId, input, lovableKey, account.key, account.gateway);
     } catch (e) {
       lastError = e as Error;
       // Switch account only on credit/auth/quota problems; other errors would fail identically.
-      if (!/(\b401\b|\b402\b|\b403\b|\b429\b|payment|credit|quota|limit exceeded|insufficient)/i.test(lastError.message)) throw lastError;
+      if (!canSwitchAccount(lastError.message)) throw lastError;
       console.error(`Compte Apify ${account.name} indisponible: ${lastError.message.slice(0, 150)} — essai du compte suivant`);
     }
   }
   throw lastError ?? new Error('Apify: aucun compte disponible');
 }
 
-async function runActorWithKey(actorId: string, input: Json, lovableKey: string, apifyKey: string, accountName: string): Promise<Json[]> {
-  const headers = {
-    Authorization: `Bearer ${lovableKey}`,
-    'X-Connection-Api-Key': apifyKey,
+async function runActorWithKey(actorId: string, input: Json, lovableKey: string, apifyKey: string, gateway: boolean): Promise<Json[]> {
+  // The primary credential is a gateway connection key. The existing articles
+  // credential is an unmanaged provider token: keep its established transport.
+  const baseUrl = gateway ? GATEWAY_URL : 'https://api.apify.com/v2';
+  const headers: Record<string, string> = {
+    Authorization: `Bearer ${gateway ? lovableKey : apifyKey}`,
     'Content-Type': 'application/json',
   };
+  if (gateway) headers['X-Connection-Api-Key'] = apifyKey;
   const call = async (path: string, init: RequestInit = {}) => {
-    const r = await fetch(`${GATEWAY_URL}${path}`, { ...init, headers });
+    const r = await fetch(`${baseUrl}${path}`, { ...init, headers });
     if (!r.ok) {
       const details = await r.text();
       console.error(`Apify gateway error [${r.status}] ${path}: ${details}`);
@@ -655,7 +656,7 @@ const SQUAD_POSITIONS: Record<string, string> = {
 async function fotmobSquadAction(admin: any, body: Json) {
   const teamId = parseFotMobTeamId(body.teamId ?? body.teamUrl);
   if (!teamId) throw new Error("Fournissez l'ID ou l'URL FotMob de l'équipe (ex. https://www.fotmob.com/teams/9906/overview/atletico-madrid)");
-  if (teamId === FOTMOB_RM_TEAM_ID) throw new Error("L'effectif du Real Madrid est géré manuellement — import bloqué.");
+  if (isProtectedSquad({ teamId })) throw new Error("L'effectif du Real Madrid est géré manuellement — import bloqué.");
 
   const items = await runActorRaw(FOTMOB_ACTOR, {
     mode: 'team', teamIds: [String(teamId)],
@@ -663,7 +664,7 @@ async function fotmobSquadAction(admin: any, body: Json) {
   });
   const team = items.find((i) => i.recordType === 'team') ?? items[0];
   if (!team?.name) throw new Error('Équipe introuvable sur FotMob');
-  if (isRM(team.name)) throw new Error("L'effectif du Real Madrid est géré manuellement — import bloqué.");
+  if (isProtectedSquad({ name: team.name, teamId: team.teamId })) throw new Error("L'effectif du Real Madrid est géré manuellement — import bloqué.");
 
   const members = (Array.isArray(team.squad) ? team.squad : [])
     .filter((g: Json) => g.group !== 'coach')
@@ -682,6 +683,10 @@ async function fotmobSquadAction(admin: any, body: Json) {
   if (!teamRow) {
     const { data: candidates } = await admin.from('opposing_teams').select('*');
     teamRow = (candidates ?? []).find((t: any) => similarName(t.name, String(team.name)));
+  }
+
+  if (teamRow && (isProtectedSquad(teamRow) || !similarName(teamRow.name, String(team.name)))) {
+    throw new Error("Équipe cible incompatible : l'effectif du Real Madrid ne peut pas être modifié.");
   }
 
   const preview = {
@@ -713,13 +718,15 @@ async function fotmobSquadAction(admin: any, body: Json) {
       const update: Json = { updated_at: new Date().toISOString() };
       if (p.position) update.position = p.position;
       if (p.jersey_number !== null) update.jersey_number = p.jersey_number;
-      await admin.from('opposing_players').update(update).eq('id', current.id);
+      const { error } = await admin.from('opposing_players').update(update).eq('id', current.id);
+      if (error) throw new Error(`Mise à jour joueur: ${error.message}`);
       updated++;
     } else {
       const { error } = await admin.from('opposing_players').insert({
         team_id: teamRow.id, name: p.name, position: p.position, jersey_number: p.jersey_number,
       });
-      if (!error) added++;
+      if (error) throw new Error(`Ajout joueur: ${error.message}`);
+      added++;
     }
   }
   return { ...preview, applied: true, team_id: teamRow.id, players_added: added, players_updated: updated };
@@ -787,8 +794,8 @@ Deno.serve(async (req) => {
     // and at most once every 90s per match (throttled in the database), no custom input.
     if (action === 'live-auto') {
       // Admin kill switch: when disabled, skip before any Apify call (zero credits spent).
-      const { data: flag } = await admin.from('site_content').select('content_value').eq('content_key', 'flashscore_live_enabled').maybeSingle();
-      if (flag?.content_value === 'false') {
+      const { data: flag, error: flagError } = await admin.from('site_content').select('content_value').eq('content_key', 'flashscore_live_enabled').maybeSingle();
+      if (flagError || !flashscoreEnabled(flag?.content_value)) {
         return json({ success: true, action, skipped: 'flashscore_live_disabled', synced: 0, results: [] });
       }
       return json({ success: true, action, ...(await liveAction(admin, {})) });

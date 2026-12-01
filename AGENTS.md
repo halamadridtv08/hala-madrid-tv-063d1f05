@@ -1,3 +1,5 @@
 - Share article links using the canonical public domain and a stable cover-derived URL version, because social platforms cache link previews by URL.
+- Match scraping selects accounts through `sofascore-sync/sync-policy.ts`; connector keys use the gateway and existing unmanaged provider tokens use provider authentication, so credentials are never interchanged.
+- Scraper squad imports validate both source and destination ownership before writing opponent records, preventing accidental modification of the manually managed squad.
 - Prerender both slug and legacy UUID article paths, because social crawlers do not execute SPA metadata and older shared links use UUIDs.
 - Apply article focal-point settings to home-page article imagery only; keep article-detail covers in their original presentation.- Auto-articles (scrape → AI rewrite → draft/scheduled publish) live in the `auto-articles` edge function using a separate Apify key (APIFY_ARTICLES_API_KEY), so match sync and article scraping stay on independent accounts.
