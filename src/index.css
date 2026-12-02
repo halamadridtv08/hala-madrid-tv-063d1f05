@@ -36,6 +36,25 @@
     --ring: 222.2 84% 4.9%;
 
     --radius: 0.5rem;
+    --pitch: 0 0% 17%;
+    --pitch-line: 0 0% 25%;
+    --pitch-foreground: 0 0% 98%;
+    --team-madrid: 0 0% 100%;
+    --team-madrid-ink: 0 0% 12%;
+    --team-blue: 210 100% 34%;
+    --team-navy: 220 70% 30%;
+    --team-red: 355 75% 44%;
+    --team-green: 150 80% 28%;
+    --team-yellow: 48 95% 48%;
+    --team-orange: 25 90% 45%;
+    --team-sky: 199 85% 36%;
+    --team-violet: 275 55% 42%;
+    --team-neutral: 0 0% 38%;
+    --football-yellow: 48 100% 58%;
+    --football-red: 0 85% 60%;
+    --football-green: 150 65% 48%;
+    --football-orange: 28 100% 62%;
+    --football-star: 198 100% 50%;
   }
 
   .dark {
@@ -100,6 +119,31 @@
 }
 
 @layer components {
+  .compact-football-table th { height: 2rem; padding: .375rem .5rem; font-size: .75rem; }
+  .compact-football-table td { padding: .5rem; font-size: .8125rem; }
+  .football-icon { font-family: football-uicons; line-height: 1; }
+  .football-card { display: block; width: .6rem; height: .85rem; border-radius: 2px; }
+  .football-card-yellow { background: hsl(var(--football-yellow)); }
+  .football-card-red { background: hsl(var(--football-red)); }
+  .football-card-second_yellow { background: hsl(var(--football-yellow)); box-shadow: 3px 3px 0 hsl(var(--football-red)); }
+  .match-team-madrid { --team-color: var(--team-madrid); --team-ink: var(--team-madrid-ink); }
+  .match-team-blue { --team-color: var(--team-blue); }
+  .match-team-navy { --team-color: var(--team-navy); }
+  .match-team-red { --team-color: var(--team-red); }
+  .match-team-green { --team-color: var(--team-green); }
+  .match-team-yellow { --team-color: var(--team-yellow); --team-ink: var(--team-madrid-ink); }
+  .match-team-orange { --team-color: var(--team-orange); }
+  .match-team-sky { --team-color: var(--team-sky); }
+  .match-team-violet { --team-color: var(--team-violet); }
+  .match-team-neutral { --team-color: var(--team-neutral); }
+  .team-stat-fill { background: hsl(var(--team-color)); color: hsl(var(--team-ink, var(--pitch-foreground))); }
+  .match-pitch { background: hsl(var(--pitch)); color: hsl(var(--pitch-foreground)); }
+  .match-pitch-line { border-color: hsl(var(--pitch-line)); }
+  .match-rating { background: hsl(var(--football-green)); color: hsl(var(--team-madrid-ink)); }
+  .match-rating-low { background: hsl(var(--football-orange)); }
+  .match-rating-star { background: hsl(var(--football-star)); }
+  .football-in { color: hsl(var(--football-green)); }
+  .football-out { color: hsl(var(--football-red)); }
   .madrid-container {
     @apply container px-3 sm:px-4 mx-auto max-w-7xl;
   }
@@ -343,3 +387,5 @@
     margin-bottom: 0.75rem;
   }
 }
+
+@font-face { font-family: football-uicons; src: url("/__l5e/assets-v1/458ae4bc-5790-4473-933d-820e51393f83/football-uicons.woff2") format("woff2"); font-display: block; }

@@ -1,3 +1,4 @@
+import { playerPortrait } from '@/lib/matchPresentation';
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -29,8 +30,8 @@ export const LiveBlog = ({ matchId, isLive = false }: LiveBlogProps) => {
   useEffect(() => {
     const load = async () => {
       const [{ data: squad }, { data: opponents }, { data: match }] = await Promise.all([
-        supabase.from('players').select('id, name, jersey_number, position, image_url, profile_image_url'),
-        supabase.from('opposing_players').select('id, name, jersey_number, position, photo_url'),
+        supabase.from('players').select('id, name, jersey_number, position, image_url, profile_image_url, formation_image_url'),
+        supabase.from('opposing_players').select('id, name, jersey_number, position, photo_url, formation_image_url'),
         supabase
           .from('matches')
           .select('home_team, home_team_logo, away_team_logo')
@@ -45,7 +46,7 @@ export const LiveBlog = ({ matchId, isLive = false }: LiveBlogProps) => {
           name: p.name,
           jersey_number: p.jersey_number,
           position: p.position,
-          image_url: p.profile_image_url || p.image_url,
+          image_url: playerPortrait(p),
         };
       });
       (opponents || []).forEach((p: any) => {
@@ -54,7 +55,7 @@ export const LiveBlog = ({ matchId, isLive = false }: LiveBlogProps) => {
           name: p.name,
           jersey_number: p.jersey_number,
           position: p.position,
-          image_url: p.photo_url,
+          image_url: p.formation_image_url || p.photo_url,
         };
       });
       setPlayers(map);
@@ -93,9 +94,9 @@ export const LiveBlog = ({ matchId, isLive = false }: LiveBlogProps) => {
 
   return (
     <div>
-      <Card className="overflow-hidden">
-        <CardHeader className="bg-gradient-to-r from-primary/10 to-secondary/10">
-          <CardTitle className="flex items-center gap-2">
+      <Card className="overflow-hidden border-0 shadow-none">
+        <CardHeader className="px-0 py-3">
+          <CardTitle className="flex items-center gap-2 text-base">
             {isLive && (
               <span className="relative flex h-3 w-3">
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-red-400 opacity-75" />
@@ -106,8 +107,8 @@ export const LiveBlog = ({ matchId, isLive = false }: LiveBlogProps) => {
             Live Blog
           </CardTitle>
         </CardHeader>
-        <CardContent className="p-3">
-          <div className="max-h-[600px] space-y-3 overflow-y-auto pr-1">
+        <CardContent className="p-0">
+          <div className="space-y-2">
             <AnimatePresence mode="popLayout">
               {entries.length === 0 ? (
                 <motion.div

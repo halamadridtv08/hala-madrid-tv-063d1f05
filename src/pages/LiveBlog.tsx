@@ -1,3 +1,4 @@
+import { playerPortrait } from '@/lib/matchPresentation';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useEffect, useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -198,8 +199,8 @@ const LiveBlog = () => {
   useEffect(() => {
     const fetchPlayers = async () => {
       const [{ data: squad }, { data: opponents }] = await Promise.all([
-        supabase.from('players').select('id, name, jersey_number, position, image_url, profile_image_url'),
-        supabase.from('opposing_players').select('id, name, jersey_number, position, photo_url'),
+        supabase.from('players').select('id, name, jersey_number, position, image_url, profile_image_url, formation_image_url'),
+        supabase.from('opposing_players').select('id, name, jersey_number, position, photo_url, formation_image_url'),
       ]);
 
       const map: Record<string, LiveBlogPlayer> = {};
@@ -209,7 +210,7 @@ const LiveBlog = () => {
           name: p.name,
           jersey_number: p.jersey_number,
           position: p.position,
-          image_url: p.profile_image_url || p.image_url,
+          image_url: playerPortrait(p),
         };
       });
       (opponents || []).forEach((p: any) => {
@@ -218,7 +219,7 @@ const LiveBlog = () => {
           name: p.name,
           jersey_number: p.jersey_number,
           position: p.position,
-          image_url: p.photo_url,
+          image_url: p.formation_image_url || p.photo_url,
         };
       });
       setPlayers(map);

@@ -76,7 +76,7 @@ export const MobileTabSelector = ({
       case "lineups":
         return (
           <Card>
-            <CardContent className="pt-6">
+            <CardContent className="p-2 sm:p-3">
               {loading ? (
                 <div className="text-center py-8">
                   Chargement des compositions...
@@ -97,7 +97,7 @@ export const MobileTabSelector = ({
       case "absents":
         return (
           <Card>
-            <CardContent className="pt-6">
+            <CardContent className="p-2 sm:p-3">
               <div className="flex items-center mb-4">
                 <AlertCircle className="h-5 w-5 text-amber-500 mr-2" />
                 <h3 className="font-bold">Joueurs absents ou incertains</h3>
@@ -107,7 +107,7 @@ export const MobileTabSelector = ({
                 <p className="text-muted-foreground text-center py-4">Aucun joueur absent pour ce match</p>
               ) : (
                 <div className="overflow-x-auto">
-                  <Table>
+                  <Table className="compact-football-table">
                     <TableHeader>
                       <TableRow>
                         <TableHead className="text-xs">Joueur</TableHead>
@@ -137,153 +137,19 @@ export const MobileTabSelector = ({
     }
   };
 
-  // Mobile: Select dropdown with modal
-  if (isMobile) {
-    return (
-      <div className="mt-4">
-        {/* Select trigger button */}
-        <button
-          onClick={() => setIsSelectOpen(true)}
-          className="flex h-10 w-full items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
-        >
-          <span className="flex items-center gap-2">
-            {tabOptions.find(t => t.value === activeTab)?.hasLiveIndicator && (
-              <Radio className="h-3 w-3 text-red-500 animate-pulse" />
-            )}
-            {currentTabLabel}
-          </span>
-          <ChevronDown className="h-4 w-4 opacity-50" />
-        </button>
-
-        {/* Modal for selecting tab */}
-        <Dialog open={isSelectOpen} onOpenChange={setIsSelectOpen}>
-          <DialogContent className="w-[90vw] max-w-[300px] p-0 gap-0">
-            <DialogHeader className="p-4 pb-2">
-              <DialogTitle className="text-base">Sélectionner une section</DialogTitle>
-            </DialogHeader>
-            <div className="p-1">
-              {tabOptions.map((option) => (
-                <button
-                  key={option.value}
-                  onClick={() => handleSelectTab(option.value)}
-                  className={`relative flex w-full cursor-pointer select-none items-center rounded-sm px-3 py-2.5 text-sm outline-none transition-colors hover:bg-accent hover:text-accent-foreground ${
-                    activeTab === option.value ? 'bg-accent' : ''
-                  }`}
-                >
-                  {activeTab === option.value && (
-                    <Check className="mr-2 h-4 w-4" />
-                  )}
-                  <span className={activeTab === option.value ? '' : 'ml-6'}>
-                    {option.hasLiveIndicator && (
-                      <Radio className="h-3 w-3 text-red-500 animate-pulse inline mr-2" />
-                    )}
-                    {option.label}
-                  </span>
-                </button>
-              ))}
-            </div>
-          </DialogContent>
-        </Dialog>
-
-        {/* Tab content */}
-        <div className="mt-4">
-          {renderTabContent()}
-        </div>
-      </div>
-    );
-  }
-
-  // Desktop: Regular tabs
   return (
-    <Tabs value={activeTab} onValueChange={setActiveTab} className="mt-6">
-      <TabsList className={`grid w-full ${isVisible('live_blog_match') ? 'grid-cols-6' : 'grid-cols-5'}`}>
-        <TabsTrigger value="tactical">Compositions</TabsTrigger>
-        {isVisible('live_blog_match') && (
-          <TabsTrigger value="live-blog" className="flex items-center gap-1">
-            {match.status === 'live' && <Radio className="h-3 w-3 text-red-500 animate-pulse" />}
-            Live Blog
-          </TabsTrigger>
-        )}
-        <TabsTrigger value="events">Événements</TabsTrigger>
-        <TabsTrigger value="stats">Stats</TabsTrigger>
-        <TabsTrigger value="lineups">Probables</TabsTrigger>
-        <TabsTrigger value="absents">Absents</TabsTrigger>
-      </TabsList>
-      
-      <TabsContent value="tactical">
-        <TacticalFormation matchId={match.id} matchData={match} />
-      </TabsContent>
-
-      {isVisible('live_blog_match') && (
-        <TabsContent value="live-blog">
-          <LiveBlog matchId={match.id} />
-        </TabsContent>
-      )}
-
-      <TabsContent value="events">
-        <MatchEvents matchDetails={match.match_details} />
-      </TabsContent>
-
-      <TabsContent value="stats">
-        <MatchStatistics matchDetails={match.match_details} homeTeam={match.homeTeam.name} awayTeam={match.awayTeam.name} />
-      </TabsContent>
-
-      <TabsContent value="lineups">
-        <Card>
-          <CardContent className="pt-6">
-            {loading ? (
-              <div className="text-center py-8">
-                Chargement des compositions...
-              </div>
-            ) : (
-              <ProbableLineupFormation
-                realMadridLineup={realMadridLineup}
-                realMadridSubs={realMadridSubs}
-                opposingLineup={finalOpposingLineup}
-                opposingSubs={finalOpposingSubs}
-                opposingTeamName={match.homeTeam.name === 'Real Madrid' ? match.awayTeam.name : match.homeTeam.name}
-                homeTeamName={match.homeTeam.name}
-              />
-            )}
-          </CardContent>
-        </Card>
-      </TabsContent>
-      
-      <TabsContent value="absents">
-        <Card>
-          <CardContent className="pt-6">
-            <div className="flex items-center mb-4">
-              <AlertCircle className="h-5 w-5 text-amber-500 mr-2" />
-              <h3 className="font-bold">Joueurs absents ou incertains</h3>
-            </div>
-            
-            {absentPlayers.length === 0 ? (
-              <p className="text-muted-foreground text-center py-4">Aucun joueur absent pour ce match</p>
-            ) : (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Joueur</TableHead>
-                    <TableHead>Équipe</TableHead>
-                    <TableHead>Raison</TableHead>
-                    <TableHead>Retour prévu</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {absentPlayers.map(player => (
-                    <TableRow key={player.id}>
-                      <TableCell className="font-medium">{player.player_name}</TableCell>
-                      <TableCell>{player.team_type === 'real_madrid' ? 'Real Madrid' : 'Équipe adverse'}</TableCell>
-                      <TableCell>{player.reason}</TableCell>
-                      <TableCell>{player.return_date ? new Date(player.return_date).toLocaleDateString('fr-FR') : 'Non défini'}</TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            )}
-          </CardContent>
-        </Card>
-      </TabsContent>
+    <Tabs value={activeTab} onValueChange={setActiveTab} className="mt-2 min-w-0">
+      <div className="overflow-x-auto border-b border-border">
+        <TabsList className="inline-flex h-10 min-w-full justify-start gap-1 rounded-none bg-transparent p-0">
+          {tabOptions.map(option => (
+            <TabsTrigger key={option.value} value={option.value} className="h-10 shrink-0 rounded-none border-b-2 border-transparent px-3 text-xs sm:text-sm data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:shadow-none">
+              {option.hasLiveIndicator && <Radio className="mr-1 h-3 w-3 text-destructive" />}
+              {option.label}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+      </div>
+      <div className="mt-3 min-w-0">{renderTabContent()}</div>
     </Tabs>
   );
 };

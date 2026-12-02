@@ -1,3 +1,6 @@
+import { FootballIcon, FootballIconCredits } from './FootballIcon';
+import { useIsMobile } from '@/hooks/use-mobile';
+import { teamColorToken } from '@/lib/matchPresentation';
 import React, { useState, useEffect, useMemo } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -58,6 +61,7 @@ export const TacticalFormation = ({
 }: TacticalFormationProps) => {
   const [formations, setFormations] = useState<{ [key: string]: Formation }>({});
   const [loading, setLoading] = useState(true);
+  const isMobile = useIsMobile();
 
   useEffect(() => {
     if (matchId) {
@@ -251,21 +255,6 @@ export const TacticalFormation = ({
     return bestRating >= 8 ? bestPlayer : null;
   }, [formations]);
 
-  // Icône ballon de foot
-  const FootballIcon = ({ className = "w-3 h-3" }: { className?: string }) => (
-    <svg className={className} viewBox="0 0 24 24">
-      <circle cx="12" cy="12" r="10" fill="#1a1a1a" stroke="#333" strokeWidth="1"/>
-      <path d="M12 2 L14 8 L20 8 L15 12 L17 19 L12 15 L7 19 L9 12 L4 8 L10 8 Z" fill="white"/>
-    </svg>
-  );
-
-  // Icône chaussure de foot
-  const FootballBootIcon = ({ className = "w-3 h-3" }: { className?: string }) => (
-    <svg className={className} viewBox="0 0 24 24" fill="currentColor">
-      <path d="M2 19h2v2H2v-2zm4 0h12v2H6v-2zm14 0h2v2h-2v-2zM5 17V7.83C4.6 7.55 4.26 7.16 4.05 6.68L2 2h3l1.57 3.84c.21.44.61.76 1.07.92L19 10.5c1.1.4 1.8 1.46 1.8 2.61v.89c0 .55-.45 1-1 1H19v2H5zm4-4h2v2H9v-2zm4 0h2v2h-2v-2z"/>
-    </svg>
-  );
-
   if (loading) {
     return (
       <Card>
@@ -300,342 +289,69 @@ export const TacticalFormation = ({
   };
 
   // Composant pour afficher un joueur sur le terrain
-  const PlayerOnPitch = ({ 
-    player, 
-    isOpposing = false,
-    adjustedY
-  }: { 
-    player: FormationPlayer; 
-    isOpposing?: boolean;
-    adjustedY: number;
-  }) => {
-    const borderColor = isOpposing ? 'border-red-400' : 'border-white';
-    const bgGradient = isOpposing ? 'from-red-600 to-red-700' : 'from-blue-600 to-blue-700';
-    
-    // Utiliser les événements depuis match_details avec matching par nom
+  const Rating = ({ player }: { player: FormationPlayer }) => player.player_rating > 0 ? (
+    <span className={`match-rating rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums ${manOfTheMatch?.id === player.id ? 'match-rating-star' : player.player_rating < 7 ? 'match-rating-low' : ''}`}>
+      {player.player_rating.toFixed(1)}{manOfTheMatch?.id === player.id && <Star className="ml-0.5 inline h-2.5 w-2.5 fill-current" />}
+    </span>
+  ) : null;
+
+  const PlayerOnPitch = ({ player, isOpposing = false }: { player: FormationPlayer; isOpposing?: boolean }) => {
     const goals = getPlayerGoalsFromDetails(player.player_name, isOpposing);
     const assists = getPlayerAssistsFromDetails(player.player_name, isOpposing);
     const cards = getPlayerCardsFromDetails(player.player_name, isOpposing);
-    const substitution = getPlayerSubstitutionFromDetails(player.player_name, isOpposing);
-    
-    // Vérifier si c'est l'homme du match
-    const isManOfTheMatch = manOfTheMatch && manOfTheMatch.id === player.id;
-    
-    // Vérifier si le joueur est sorti ou entré
-    const wasSubstitutedOut = substitution && playerNameMatches(substitution.out, player.player_name);
-    const wasSubstitutedIn = substitution && playerNameMatches(substitution.in, player.player_name);
-
+    const sub = getPlayerSubstitutionFromDetails(player.player_name, isOpposing);
+    const out = sub && playerNameMatches(sub.out, player.player_name);
+    const depth = Math.max(8, Math.min(92, player.position_y));
+    const lateral = Math.max(10, Math.min(90, player.position_x));
+    const x = isMobile ? lateral : isOpposing ? 54 + depth * .4 : 46 - depth * .4;
+    const y = isMobile ? isOpposing ? 54 + depth * .4 : 46 - depth * .4 : lateral;
     const shortName = player.player_name.split(' ').pop() || player.player_name;
-
     return (
-      <div
-        className="absolute transform -translate-x-1/2 -translate-y-1/2 group z-10"
-        style={{
-          left: `${player.position_x}%`,
-          top: `${adjustedY}%`
-        }}
-      >
-        <div className="relative flex flex-col items-center">
-          {/* Container photo avec événements */}
-          <div className="relative">
-            {/* Photo du joueur */}
-            {player.player_image_url ? (
-              <img
-                src={player.player_image_url}
-                alt={player.player_name}
-                className={`w-8 h-8 sm:w-10 sm:h-10 md:w-12 md:h-12 rounded-full border-2 ${borderColor} shadow-lg object-cover bg-gray-800`}
-              />
-            ) : (
-              <div className={`w-8 h-8 sm:w-10 sm:h-10 md:w-12 md:h-12 rounded-full border-2 ${borderColor} bg-gradient-to-br ${bgGradient} shadow-lg flex items-center justify-center`}>
-                <span className="text-white text-[10px] sm:text-xs font-bold">{player.jersey_number}</span>
-              </div>
-            )}
-
-            {/* Numéro du maillot en bas à gauche (cercle ambre) */}
-            <div className="absolute -bottom-0.5 -left-0.5 sm:-bottom-1 sm:-left-1 bg-amber-500 text-black text-[8px] sm:text-[10px] font-bold rounded-full w-4 h-4 sm:w-5 sm:h-5 flex items-center justify-center shadow-md">
-              {player.jersey_number}
-            </div>
-
-            {/* Note du joueur en haut à droite */}
-            <div className="absolute -top-0.5 -right-0.5 sm:-top-1 sm:-right-1 bg-yellow-400 text-black text-[8px] sm:text-[10px] font-bold rounded-full w-4 h-4 sm:w-5 sm:h-5 flex items-center justify-center shadow-md">
-              {player.player_rating?.toFixed(1) || '0.0'}
-            </div>
-
-            {/* Étoile Homme du Match en haut à gauche */}
-            {isManOfTheMatch && (
-              <div className="absolute -top-0.5 -left-0.5 sm:-top-1 sm:-left-1 bg-gradient-to-r from-yellow-400 to-amber-500 text-white rounded-full w-4 h-4 sm:w-5 sm:h-5 flex items-center justify-center shadow-md">
-                <Star className="w-2.5 h-2.5 sm:w-3 sm:h-3 fill-current" />
-              </div>
-            )}
-          </div>
-
-          {/* Nom du joueur */}
-          <div className="mt-0.5 sm:mt-1 bg-black/70 text-white text-[7px] sm:text-[9px] md:text-[10px] px-1 sm:px-1.5 py-0.5 rounded whitespace-nowrap max-w-[50px] sm:max-w-[70px] truncate text-center">
-            {shortName}
-          </div>
-
-          {/* Événements en ligne sous le nom */}
-          <div className="flex items-center gap-0.5 mt-0.5 flex-wrap justify-center max-w-[80px]">
-            {/* Buts avec icône ballon */}
-            {goals.map((goal, idx) => (
-              <div key={`goal-${idx}`} className="flex items-center bg-black/60 rounded px-0.5">
-                <FootballIcon className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
-                <span className="text-[6px] sm:text-[7px] text-white font-medium ml-0.5">{goal.minute}'</span>
-              </div>
-            ))}
-
-            {/* Passes décisives avec icône chaussure */}
-            {assists.map((assist, idx) => (
-              <div key={`assist-${idx}`} className="flex items-center bg-green-600/80 rounded px-0.5">
-                <FootballBootIcon className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-white" />
-                <span className="text-[6px] sm:text-[7px] text-white font-medium ml-0.5">{assist.minute}'</span>
-              </div>
-            ))}
-
-            {/* Cartons */}
-            {cards.map((card, idx) => (
-              <div key={`card-${idx}`} className="flex items-center bg-black/60 rounded px-0.5">
-                {card.type === 'second_yellow' ? (
-                  <div className="relative w-2.5 h-3">
-                    <div className="absolute w-2 h-2.5 rounded-sm bg-yellow-400 left-0 top-0" />
-                    <div className="absolute w-2 h-2.5 rounded-sm bg-red-600 left-0.5 top-0.5" />
-                  </div>
-                ) : (
-                  <div className={`w-2 h-2.5 sm:w-2.5 sm:h-3 rounded-sm ${card.type === 'red' ? 'bg-red-600' : 'bg-yellow-400'}`} />
-                )}
-                <span className="text-[6px] sm:text-[7px] text-white font-medium ml-0.5">{card.minute}'</span>
-              </div>
-            ))}
-
-            {/* Remplacement sortie (flèche rouge) */}
-            {wasSubstitutedOut && substitution && (
-              <div className="flex items-center bg-red-600/80 rounded px-0.5">
-                <ArrowDown className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-white" />
-                <span className="text-[6px] sm:text-[7px] text-white font-medium ml-0.5">{substitution.minute}'</span>
-              </div>
-            )}
-
-            {/* Remplacement entrée (flèche verte) - pour les remplaçants qui entrent */}
-            {wasSubstitutedIn && substitution && (
-              <div className="flex items-center bg-green-600/80 rounded px-0.5">
-                <ArrowUp className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-white" />
-                <span className="text-[6px] sm:text-[7px] text-white font-medium ml-0.5">{substitution.minute}'</span>
-              </div>
-            )}
-          </div>
+      <div className="absolute z-10 -translate-x-1/2 -translate-y-1/2" style={{ left: `${x}%`, top: `${y}%` }}>
+        <div className="relative mx-auto w-9 sm:w-11">
+          {player.player_image_url ? <img src={player.player_image_url} alt={player.player_name} loading="lazy" className="h-9 w-9 rounded-full bg-muted object-cover sm:h-11 sm:w-11" /> : <div className="flex h-9 w-9 items-center justify-center rounded-full bg-muted text-xs text-muted-foreground sm:h-11 sm:w-11">{player.jersey_number}</div>}
+          <div className="absolute -right-3 -top-2"><Rating player={player} /></div>
+          {sub && <span title={`${out ? 'Sortie' : 'Entrée'} ${sub.minute}′`} className={`absolute -left-3 -top-5 flex flex-col items-center text-[9px] font-bold ${out ? 'football-out' : 'football-in'}`}><span className="text-[10px]">{sub.minute}′</span><FootballIcon type={out ? 'out' : 'in'} className="rounded-full bg-pitch text-sm" /></span>}
+          <div className="absolute -left-2 bottom-0 flex flex-col gap-1">{cards.map((card, i) => <FootballIcon key={i} type={card.type === 'red' ? 'red' : card.type === 'second_yellow' ? 'second_yellow' : 'yellow'} className="h-3 w-3" />)}</div>
+          <div className="absolute -bottom-1 -right-2 flex flex-col gap-0.5">{goals.map((g, i) => <FootballIcon key={`g${i}`} type="goal" className="rounded-full bg-pitch text-xs" />)}{assists.map((a, i) => <FootballIcon key={`a${i}`} type="assist" className="rounded-full bg-pitch text-xs" />)}</div>
         </div>
+        <p title={player.player_name} className="mt-1 max-w-[76px] text-center text-[10px] font-semibold leading-tight sm:max-w-[100px] sm:text-xs"><span className="opacity-60">{player.jersey_number} </span>{shortName}</p>
       </div>
     );
   };
 
-  // Composant pour afficher un remplaçant
-  const SubstitutePlayer = ({ 
-    player, 
-    isOpposing = false 
-  }: { 
-    player: FormationPlayer; 
-    isOpposing?: boolean 
-  }) => {
-    const bgColor = isOpposing ? 'bg-red-600' : 'bg-blue-600';
-    
-    const substitution = getPlayerSubstitutionFromDetails(player.player_name, isOpposing);
-    const goals = getPlayerGoalsFromDetails(player.player_name, isOpposing);
-    const assists = getPlayerAssistsFromDetails(player.player_name, isOpposing);
-    const cards = getPlayerCardsFromDetails(player.player_name, isOpposing);
-    
-    const wasSubstitutedIn = substitution && playerNameMatches(substitution.in, player.player_name);
-
-    return (
-      <div className="flex items-center space-x-2 sm:space-x-3 p-1.5 sm:p-2 bg-gray-50 dark:bg-gray-800 rounded-lg">
-        {/* Photo ou numéro */}
-        {player.player_image_url ? (
-          <img
-            src={player.player_image_url}
-            alt={player.player_name}
-            className={`w-8 h-8 sm:w-10 sm:h-10 rounded-full border-2 ${isOpposing ? 'border-red-400' : 'border-blue-400'} object-cover bg-gray-700 flex-shrink-0`}
-          />
-        ) : (
-          <div className={`w-8 h-8 sm:w-10 sm:h-10 rounded-full ${bgColor} flex items-center justify-center text-white font-bold text-xs sm:text-sm flex-shrink-0`}>
-            {player.jersey_number}
-          </div>
-        )}
-
-        {/* Info joueur */}
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-1 flex-wrap">
-            <p className="text-xs sm:text-sm font-medium truncate max-w-[100px] sm:max-w-none">{player.player_name}</p>
-            {/* Icônes événements inline */}
-            <div className="flex items-center gap-0.5 flex-shrink-0">
-              {goals.map((goal, idx) => (
-                <div key={`g-${idx}`} className="flex items-center">
-                  <FootballIcon className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
-                  <span className="text-[8px] text-muted-foreground ml-0.5">{goal.minute}'</span>
-                </div>
-              ))}
-              {assists.map((assist, idx) => (
-                <div key={`a-${idx}`} className="flex items-center">
-                  <FootballBootIcon className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-green-500" />
-                  <span className="text-[8px] text-muted-foreground ml-0.5">{assist.minute}'</span>
-                </div>
-              ))}
-              {cards.map((card, idx) => (
-                <div key={`c-${idx}`} className="flex items-center">
-                  {card.type === 'second_yellow' ? (
-                    <div className="relative w-2.5 h-3">
-                      <div className="absolute w-2 h-2.5 rounded-sm bg-yellow-400 left-0 top-0" />
-                      <div className="absolute w-2 h-2.5 rounded-sm bg-red-600 left-0.5 top-0.5" />
-                    </div>
-                  ) : (
-                    <div className={`w-2 h-2.5 sm:w-2.5 sm:h-3 rounded-sm ${card.type === 'red' ? 'bg-red-600' : 'bg-yellow-400'}`} />
-                  )}
-                  <span className="text-[8px] text-muted-foreground ml-0.5">{card.minute}'</span>
-                </div>
-              ))}
-            </div>
-          </div>
-          <p className="text-[10px] sm:text-xs text-muted-foreground">{player.player_position}</p>
-          {/* Minute d'entrée */}
-          {wasSubstitutedIn && substitution && (
-            <p className="text-[9px] sm:text-[10px] text-green-500 flex items-center gap-0.5">
-              <ArrowUp className="w-2 h-2" />
-              Entré {substitution.minute}'
-            </p>
-          )}
-        </div>
-
-        {/* Note */}
-        <div className="bg-yellow-400 text-black text-[10px] sm:text-xs font-bold rounded-full w-6 h-6 sm:w-8 sm:h-8 flex items-center justify-center flex-shrink-0">
-          {player.player_rating?.toFixed(1) || '0.0'}
-        </div>
-      </div>
-    );
+  const SubstitutePlayer = ({ player, isOpposing = false }: { player: FormationPlayer; isOpposing?: boolean }) => {
+    const sub = getPlayerSubstitutionFromDetails(player.player_name, isOpposing);
+    const entered = sub && playerNameMatches(sub.in, player.player_name);
+    return <div className="flex min-w-0 items-center gap-2 border-b border-border py-2">
+      {player.player_image_url ? <img src={player.player_image_url} alt={player.player_name} loading="lazy" className="h-7 w-7 shrink-0 rounded-full object-cover" /> : <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-muted text-xs">{player.jersey_number}</span>}
+      <div className="min-w-0 flex-1"><p className="text-xs font-semibold"><span className="mr-1 text-muted-foreground">{player.jersey_number}</span>{player.player_name}</p><p className="text-[10px] text-muted-foreground">{player.player_position}</p></div>
+      {entered && sub && <span className="football-in flex shrink-0 items-center gap-1 text-[10px]">{sub.minute}′<FootballIcon type="in" className="text-sm" /></span>}
+      <Rating player={player} />
+    </div>;
   };
 
   return (
-    <div className="space-y-4 sm:space-y-6">
-      {/* Vue tactique principale - Les deux équipes sur le même terrain */}
-      <Card className="overflow-hidden">
-        <CardHeader className="pb-2 sm:pb-4">
-          <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
-            <Trophy className="h-4 w-4 sm:h-5 sm:w-5" />
-            Compositions officielles
-          </CardTitle>
-          <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-4">
-            {realMadridFormation && (
-              <Badge variant="outline" className="bg-blue-600/10 border-blue-600 text-xs sm:text-sm">
-                Real Madrid: {realMadridFormation.formation}
-              </Badge>
-            )}
-            {opposingFormation && (
-              <Badge variant="outline" className="bg-red-600/10 border-red-600 text-xs sm:text-sm">
-                {getOpposingTeamName()}: {opposingFormation.formation}
-              </Badge>
-            )}
-          </div>
-        </CardHeader>
-        <CardContent className="px-2 sm:px-4 pb-2 sm:pb-4">
-          <div
-            className="relative w-full bg-gradient-to-b from-green-600 via-green-500 to-green-600 rounded-lg overflow-hidden shadow-lg"
-            style={{ aspectRatio: "9/16", minHeight: "500px", maxHeight: "85vh" }}
-          >
-            {/* Texture du terrain */}
-            <div
-              className="absolute inset-0 opacity-10"
-              style={{
-                backgroundImage: 'repeating-linear-gradient(0deg, transparent, transparent 15px, rgba(0,0,0,0.1) 15px, rgba(0,0,0,0.1) 30px)'
-              }}
-            />
-
-            {/* Lignes du terrain de football */}
-            <div className="absolute inset-0">
-              <div className="absolute inset-1 sm:inset-2 border border-white sm:border-2 opacity-80 rounded" />
-              <div className="absolute w-full h-0.5 bg-white top-1/2 transform -translate-y-0.5 opacity-80" />
-              <div className="absolute w-16 h-16 sm:w-24 sm:h-24 border border-white sm:border-2 rounded-full top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 opacity-80" />
-              <div className="absolute w-1.5 h-1.5 sm:w-2 sm:h-2 bg-white rounded-full top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2" />
-              <div className="absolute w-2/5 h-[12%] border border-white sm:border-2 border-t-0 top-1 sm:top-2 left-1/2 transform -translate-x-1/2 opacity-80" />
-              <div className="absolute w-1/5 h-[6%] border border-white sm:border-2 border-t-0 top-1 sm:top-2 left-1/2 transform -translate-x-1/2 opacity-80" />
-              <div className="absolute w-2/5 h-[12%] border border-white sm:border-2 border-b-0 bottom-1 sm:bottom-2 left-1/2 transform -translate-x-1/2 opacity-80" />
-              <div className="absolute w-1/5 h-[6%] border border-white sm:border-2 border-b-0 bottom-1 sm:bottom-2 left-1/2 transform -translate-x-1/2 opacity-80" />
-              <div className="absolute w-1.5 h-1.5 sm:w-2 sm:h-2 bg-white rounded-full top-[15%] left-1/2 transform -translate-x-1/2" />
-              <div className="absolute w-1.5 h-1.5 sm:w-2 sm:h-2 bg-white rounded-full bottom-[15%] left-1/2 transform -translate-x-1/2" />
-              <div className="absolute w-12 h-6 sm:w-16 sm:h-8 border border-white sm:border-2 border-t-0 top-[12%] left-1/2 transform -translate-x-1/2 rounded-b-full opacity-80" />
-              <div className="absolute w-12 h-6 sm:w-16 sm:h-8 border border-white sm:border-2 border-b-0 bottom-[12%] left-1/2 transform -translate-x-1/2 rounded-t-full opacity-80" />
-            </div>
-
-            {/* Équipe adverse (moitié supérieure - positions inversées) */}
-            {opposingFormation?.players
-              .filter(player => player.is_starter)
-              .map(player => {
-                const invertedY = 50 - (player.position_y - 50);
-                const adjustedY = invertedY * 0.48;
-                return (
-                  <PlayerOnPitch
-                    key={`opposing-${player.id}`}
-                    player={player}
-                    isOpposing={true}
-                    adjustedY={adjustedY}
-                  />
-                );
-              })}
-
-            {/* Real Madrid (moitié inférieure) */}
-            {realMadridFormation?.players
-              .filter(player => player.is_starter)
-              .map(player => {
-                const adjustedY = 52 + (player.position_y * 0.48);
-                return (
-                  <PlayerOnPitch
-                    key={`rm-${player.id}`}
-                    player={player}
-                    isOpposing={false}
-                    adjustedY={adjustedY}
-                  />
-                );
-              })}
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Remplaçants */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-6">
-        {/* Remplaçants Real Madrid */}
-        {realMadridFormation && (
-          <Card>
-            <CardHeader className="pb-2 sm:pb-4">
-              <CardTitle className="text-sm sm:text-lg">Remplaçants Real Madrid</CardTitle>
-            </CardHeader>
-            <CardContent className="px-2 sm:px-4">
-              <div className="grid grid-cols-1 gap-2 sm:gap-3">
-                {realMadridFormation.players
-                  .filter(player => !player.is_starter)
-                  .map(player => (
-                    <SubstitutePlayer key={player.id} player={player} isOpposing={false} />
-                  ))}
-              </div>
-            </CardContent>
-          </Card>
-        )}
-
-        {/* Remplaçants équipe adverse */}
-        {opposingFormation && (
-          <Card>
-            <CardHeader className="pb-2 sm:pb-4">
-              <CardTitle className="text-sm sm:text-lg">
-                Remplaçants {getOpposingTeamName()}
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="px-2 sm:px-4">
-              <div className="grid grid-cols-1 gap-2 sm:gap-3">
-                {opposingFormation.players
-                  .filter(player => !player.is_starter)
-                  .map(player => (
-                    <SubstitutePlayer key={player.id} player={player} isOpposing={true} />
-                  ))}
-              </div>
-            </CardContent>
-          </Card>
-        )}
+    <section className="space-y-3">
+      <div className="flex items-start justify-between gap-3 text-xs font-semibold">
+        <div><span>Real Madrid</span><span className="ml-2 text-muted-foreground">{realMadridFormation?.formation}</span></div>
+        <div className="text-right"><span>{getOpposingTeamName()}</span><span className="ml-2 text-muted-foreground">{opposingFormation?.formation}</span></div>
       </div>
-    </div>
+      <div className="match-pitch relative w-full overflow-hidden rounded-md aspect-[9/19] md:aspect-[16/10]">
+        <svg aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 h-full w-full" fill="none" stroke="hsl(var(--pitch-line))" strokeWidth=".5">
+          <rect x="1" y="1" width="98" height="98" rx="1" />
+          {isMobile ? <><path d="M0 50H100 M30 0V15H70V0 M40 0V7H60V0 M30 100V85H70V100 M40 100V93H60V100" /><ellipse cx="50" cy="50" rx="12" ry="6" /></> : <><path d="M50 0V100 M0 25H15V75H0 M0 38H6V62H0 M100 25H85V75H100 M100 38H94V62H100" /><ellipse cx="50" cy="50" rx="8" ry="13" /></>}
+        </svg>
+        {realMadridFormation?.players.filter(p => p.is_starter).map(player => <PlayerOnPitch key={player.id} player={player} />)}
+        {opposingFormation?.players.filter(p => p.is_starter).map(player => <PlayerOnPitch key={player.id} player={player} isOpposing />)}
+      </div>
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        {[realMadridFormation, opposingFormation].map((formation, i) => formation && <section key={formation.id} className="min-w-0">
+          <h3 className="border-b border-border pb-2 text-xs font-semibold">Remplaçants {i === 0 ? 'Real Madrid' : getOpposingTeamName()}</h3>
+          {formation.players.filter(p => !p.is_starter).map(player => <SubstitutePlayer key={player.id} player={player} isOpposing={i === 1} />)}
+        </section>)}
+      </div>
+      <FootballIconCredits />
+    </section>
   );
 };

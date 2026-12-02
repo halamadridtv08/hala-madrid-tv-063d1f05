@@ -31,3 +31,9 @@
 - Effectif Real Madrid : gestion manuelle uniquement, ne jamais importer/écraser via FotMob
 - Flashscore : pouvoir l'arrêter depuis l'admin (consomme trop de crédits)
 - Deux comptes Apify : bascule automatique possible
+
+## Présentation des matchs — références FotMob
+- [ ] Compacter résumé, compositions, événements et classements sur mobile et ordinateur.
+- [ ] Utiliser des icônes Flaticon cohérentes, avec attribution, et les portraits dans les événements.
+- [ ] Afficher les statistiques blanc Real Madrid / couleur adverse, à domicile comme à l'extérieur.
+- [ ] Vérifier les écrans publics sur téléphone et ordinateur.

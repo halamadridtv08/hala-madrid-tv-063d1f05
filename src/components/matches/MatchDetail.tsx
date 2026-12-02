@@ -79,7 +79,7 @@ export const MatchDetail = ({
         error: realMadridError
       } = await supabase
         .from('players')
-        .select('id, name, position, jersey_number, image_url, profile_image_url')
+        .select('id, name, position, jersey_number, image_url, profile_image_url, formation_image_url')
         .eq('is_active', true)
         .order('jersey_number', {
           ascending: true
@@ -93,7 +93,7 @@ export const MatchDetail = ({
           name: player.name,
           position: player.position,
           number: player.jersey_number || 0,
-          imageUrl: player.profile_image_url || player.image_url || undefined
+          imageUrl: player.formation_image_url || player.profile_image_url || undefined
         }));
         setRealMadridPlayers(formattedPlayers);
       }
@@ -289,47 +289,48 @@ export const MatchDetail = ({
   };
   
   return <Dialog open={isOpen} onOpenChange={() => onClose()}>
-      <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto w-[95vw] sm:w-full p-3 sm:p-6">
+      <DialogContent className="match-detail max-w-4xl max-h-[92dvh] overflow-y-auto w-[calc(100vw-16px)] sm:w-full p-3 sm:p-5 gap-3">
         <DialogHeader>
           <DialogTitle className="text-xl">
             <div className="flex items-center gap-2">
-              <Badge className={`${getCompetitionColor(match.competition)}`}>
+              <Badge className={`${'bg-muted text-muted-foreground'}`}>
                 {match.competition}
               </Badge>
               <span>{match.round}</span>
             </div>
           </DialogTitle>
           <DialogDescription>
-            <div className="flex items-center justify-center mt-2 space-x-2">
-              <Calendar className="h-5 w-5 text-gray-500" />
+            <div className="flex flex-wrap items-center justify-center mt-1 gap-x-2 gap-y-1 text-xs">
+              <Calendar className="h-3 w-3 text-muted-foreground" />
               <span>{formatMatchDate(match.date)}</span>
-              <Clock className="h-5 w-5 text-gray-500 ml-4" />
+              <Clock className="h-3 w-3 text-muted-foreground" />
               <span>{formatMatchTime(match.date)}</span>
             </div>
-            <div className="flex items-center justify-center mt-2 space-x-2">
-              <MapPin className="h-5 w-5 text-gray-500" />
-              <span className="text-gray-600 dark:text-gray-300">{match.venue}</span>
+            <div className="flex flex-wrap items-center justify-center mt-1 gap-x-2 gap-y-1 text-xs">
+              <MapPin className="h-3 w-3 text-muted-foreground" />
+              <span className="text-muted-foreground">{match.venue}</span>
             </div>
           </DialogDescription>
         </DialogHeader>
 
-        <div className="flex flex-col md:flex-row justify-between items-center space-y-4 md:space-y-0 my-4">
+        <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-2 my-2">
           <div className="flex flex-col items-center">
-            <img src={match.homeTeam.logo} alt={match.homeTeam.name} className="w-14 h-14 sm:w-20 sm:h-20 object-contain" />
-            <h3 className="text-base sm:text-xl font-bold mt-2 text-center">{match.homeTeam.name}</h3>
+            <img src={match.homeTeam.logo} alt={match.homeTeam.name} className="w-9 h-9 sm:w-12 sm:h-12 object-contain" />
+            <h3 className="text-xs sm:text-base font-bold mt-2 text-center break-words">{match.homeTeam.name}</h3>
           </div>
           
           <div className="text-center">
-            <div className="text-3xl sm:text-5xl font-bold text-madrid-gold tabular-nums">
+            <div className="text-2xl sm:text-3xl font-bold text-foreground tabular-nums">
               {match.homeTeam.score != null && match.awayTeam.score != null
                 ? `${match.homeTeam.score} - ${match.awayTeam.score}`
                 : 'VS'}
             </div>
+            <p className="mt-1 text-xs text-muted-foreground">{match.status === 'finished' ? 'Fin du match' : match.status === 'live' ? 'En direct' : formatMatchTime(match.date)}</p>
           </div>
           
           <div className="flex flex-col items-center">
-            <img src={match.awayTeam.logo} alt={match.awayTeam.name} className="w-14 h-14 sm:w-20 sm:h-20 object-contain" />
-            <h3 className="text-base sm:text-xl font-bold mt-2 text-center">{match.awayTeam.name}</h3>
+            <img src={match.awayTeam.logo} alt={match.awayTeam.name} className="w-9 h-9 sm:w-12 sm:h-12 object-contain" />
+            <h3 className="text-xs sm:text-base font-bold mt-2 text-center break-words">{match.awayTeam.name}</h3>
           </div>
         </div>
 

@@ -1,3 +1,4 @@
+import { FootballIcon, FootballIconCredits } from '@/components/matches/FootballIcon';
 import { motion } from 'framer-motion';
 import { ArrowRightCircle, ArrowLeftCircle, ArrowRightLeft } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -51,18 +52,8 @@ const ENTRY_LABELS: Record<string, string> = {
 const isGoal = (type: string) => ['goal', 'penalty_goal', 'free_kick_goal', 'own_goal'].includes(type);
 
 const CardIcon = ({ type }: { type: string }) => {
-  if (type === 'substitution') return <ArrowRightLeft className="h-5 w-5 text-primary" aria-label="Remplacement" />;
-  if (type === 'second_yellow_card') {
-    return (
-      <span className="relative inline-block h-5 w-4 align-middle">
-        <span className="absolute left-0 top-0 h-4 w-3 rounded-[2px] bg-yellow-400" />
-        <span className="absolute left-1 top-1 h-4 w-3 rounded-[2px] bg-red-600" />
-      </span>
-    );
-  }
-  if (type === 'yellow_card') return <span className="inline-block h-4 w-3 rounded-[2px] bg-yellow-400" />;
-  if (type === 'red_card') return <span className="inline-block h-4 w-3 rounded-[2px] bg-red-600" />;
-  return null;
+  const symbol = type === 'substitution' ? 'substitution' : type === 'yellow_card' ? 'yellow' : type === 'red_card' ? 'red' : type === 'second_yellow_card' ? 'second_yellow' : isGoal(type) ? 'goal' : null;
+  return symbol ? <FootballIcon type={symbol} /> : null;
 };
 
 const PlayerRow = ({
@@ -74,17 +65,17 @@ const PlayerRow = ({
   teamLogo?: string | null;
   badge?: 'in' | 'out' | null;
 }) => (
-  <div className="flex items-center gap-3">
+  <div className="flex items-center gap-2">
     <div className="relative flex-shrink-0">
       {player.image_url ? (
         <img
           src={player.image_url}
           alt={player.name}
           loading="lazy"
-          className="h-11 w-11 rounded-full object-cover"
+          className="h-9 w-9 rounded-full object-cover"
         />
       ) : (
-        <div className="flex h-11 w-11 items-center justify-center rounded-full bg-muted text-sm font-bold">
+        <div className="flex h-9 w-9 items-center justify-center rounded-full bg-muted text-sm font-bold">
           {player.jersey_number ?? player.name.charAt(0)}
         </div>
       )}
@@ -96,14 +87,14 @@ const PlayerRow = ({
       )}
     </div>
     <div className="min-w-0 flex-1">
-      <p className="truncate font-semibold text-foreground">
+      <p className="text-sm font-semibold text-foreground">
         {player.jersey_number != null && (
           <span className="mr-1 font-normal text-muted-foreground">{player.jersey_number}</span>
         )}
         {player.name}
       </p>
       {player.position && (
-        <p className="truncate text-sm text-muted-foreground">{player.position}</p>
+        <p className="truncate text-xs text-muted-foreground">{player.position}</p>
       )}
     </div>
     {teamLogo && <img src={teamLogo} alt="" className="h-6 w-6 flex-shrink-0 object-contain" />}
@@ -141,13 +132,13 @@ export const LiveBlogEntryCard = ({
       exit={{ opacity: 0, y: -8 }}
       transition={{ duration: 0.25, delay: Math.min(index * 0.03, 0.3) }}
       className={cn(
-        'rounded-2xl border border-border/60 bg-card p-4 shadow-sm md:p-5',
+        'rounded-lg border border-border/60 bg-card p-3 shadow-none md:p-4',
         goal && 'border-green-600/40 bg-gradient-to-b from-green-900/25 to-card',
         entry.is_important && !goal && 'border-primary/40'
       )}
     >
       {/* Header : minute + libellé */}
-      <div className="mb-3 flex items-center gap-3">
+      <div className="mb-3 flex items-center gap-2">
         {entry.minute !== null && entry.minute !== undefined && (
           <span
             className={cn(
@@ -159,19 +150,19 @@ export const LiveBlogEntryCard = ({
           </span>
         )}
         {label && (
-          <h3 className="flex items-center gap-2 text-lg font-extrabold tracking-tight text-foreground">
+          <h3 className="flex items-center gap-2 min-w-0 text-sm md:text-base font-bold text-foreground">
             <CardIcon type={entry.entry_type} />
-            {entry.title || label}
+            {(entry.title || label).replace(/[⚽🔄🟨🟥🟦📢🚩]/gu, '').trim()}
           </h3>
         )}
         {!label && entry.title && (
-          <h3 className="text-lg font-extrabold tracking-tight text-foreground">{entry.title}</h3>
+          <h3 className="min-w-0 text-sm md:text-base font-bold text-foreground">{entry.title}</h3>
         )}
       </div>
 
       {/* Bloc joueur(s) */}
       {(mainPlayer || outPlayer) && (
-        <div className="mb-3 space-y-2 rounded-xl bg-muted/40 p-3">
+        <div className="mb-3 space-y-2 rounded-md bg-muted/40 p-2">
           {mainPlayer && (
             <PlayerRow
               player={mainPlayer}
@@ -186,7 +177,7 @@ export const LiveBlogEntryCard = ({
             </>
           )}
           {assistPlayer && (
-            <p className="pl-1 text-sm text-muted-foreground">
+            <p className="pl-1 text-xs text-muted-foreground">
               Passe décisive : <span className="font-medium text-foreground">{assistPlayer.name}</span>
             </p>
           )}
@@ -195,7 +186,7 @@ export const LiveBlogEntryCard = ({
 
       {/* Texte */}
       {entry.content && (
-        <p className="text-[15px] leading-relaxed text-foreground/90">{entry.content}</p>
+        <p className="text-sm leading-relaxed text-foreground/90">{entry.content}</p>
       )}
 
       {entry.card_reason && (
@@ -211,6 +202,7 @@ export const LiveBlogEntryCard = ({
         />
       )}
 
+      <FootballIconCredits />
       <EntryReactions counts={reactionCounts} mine={myReactions} onToggle={onToggleReaction} />
     </motion.article>
   );

@@ -23,6 +23,7 @@ export default {
         'xs': '475px',
       },
       colors: {
+        pitch: "hsl(var(--pitch))",
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
         ring: "hsl(var(--ring))",
