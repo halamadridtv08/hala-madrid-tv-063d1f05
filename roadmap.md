@@ -1,8 +1,9 @@
 # Roadmap
 
 ## Relais des articles vers le compte principal
-- [ ] Ajouter et tester le relais automatique, compte articles en priorité, compte principal en secours.
-- [ ] Déployer et vérifier la collecte d’articles avec les comptes existants.
+- [x] Ajouter et tester le relais automatique, compte articles en priorité, compte principal en secours (15 tests réussis).
+- [x] Livrer la fonction pour déploiement automatique, sans modifier les comptes ni les réglages de publication.
+- [ ] Vérifier la collecte réelle en administration : session connectée indisponible sur Supabase externe ; relais validé par simulation des réponses Apify.
 
 ## Terminé
 - [x] Bouton admin pour arrêter/reprendre la synchro Flashscore (interrupteur dans le panneau Import, testé : zéro appel Apify quand arrêté)
