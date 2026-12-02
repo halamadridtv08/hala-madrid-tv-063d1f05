@@ -1,6 +1,8 @@
 import "https://deno.land/x/xhr@0.1.0/mod.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { fetchPaidData } from './provider-policy.ts';
+import { localTeamStatistics } from './local-team-stats.ts';
 
 // Allowed origins for CORS
 const getAllowedOrigins = () => {
@@ -192,16 +194,19 @@ serve(async (req) => {
     // restricted to signed-in admins/moderators to protect the paid quota.
     const STAFF_ONLY = new Set(['fixture-details', 'fixture-events', 'fixture-lineups', 'fixture-statistics', 'search-fixtures']);
     const customParams = ['team', 'next', 'last'].some((k) => url.searchParams.has(k));
-    if (STAFF_ONLY.has(action ?? '') || customParams) {
+    const staffRequired = STAFF_ONLY.has(action ?? '') || customParams;
+    let isStaff = false;
+    if (staffRequired || (bearer && bearer !== expectedAnon)) {
       const sbUrl = Deno.env.get('SUPABASE_URL') ?? '';
       const uc = createClient(sbUrl, expectedAnon, { global: { headers: { Authorization: authHeader ?? '' } } });
       const { data: { user } } = await uc.auth.getUser();
-      if (!user) {
+      if (!user && staffRequired) {
         return new Response(JSON.stringify({ error: 'Authentification requise' }), { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
       }
       const admin = createClient(sbUrl, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '');
-      const { data: roles } = await admin.from('user_roles').select('role').eq('user_id', user.id).in('role', ['admin', 'moderator']);
-      if (!roles || roles.length === 0) {
+      const { data: roles } = user ? await admin.from('user_roles').select('role').eq('user_id', user.id).in('role', ['admin', 'moderator']) : { data: [] };
+      isStaff = Boolean(roles?.length);
+      if (!isStaff && staffRequired) {
         return new Response(JSON.stringify({ error: 'Accès refusé' }), { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
       }
       const idOk = (v: string | null) => v === null || /^\d{1,10}$/.test(v);
@@ -212,6 +217,9 @@ serve(async (req) => {
         return new Response(JSON.stringify({ error: 'Paramètres invalides' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
       }
     }
+
+    // Public requests read local/cached data only; only verified staff can spend provider credits.
+    const fetchPaid = (endpoint: string) => fetchPaidData(isStaff, () => fetchFromApi(endpoint), { response: [] });
     
     // Get current season dynamically
     const CURRENT_SEASON = await getCurrentSeasonYear();
@@ -226,12 +234,12 @@ serve(async (req) => {
         if (!responseData) {
           responseData = await localStandings(CURRENT_SEASON);
           if (!responseData) {
-            const data = await fetchFromApi(
+            const data = await fetchPaid(
               `/standings?league=${FOOTBALL_API.LA_LIGA_ID}&season=${CURRENT_SEASON}`
             );
             responseData = data.response?.[0]?.league?.standings?.[0] || [];
           }
-          setCache(cacheKey, responseData);
+          if (isStaff || responseData?.length) setCache(cacheKey, responseData);
         }
         break;
 
@@ -241,12 +249,12 @@ serve(async (req) => {
         if (!responseData) {
           responseData = await localFixtures('live', 0);
           if (!responseData) {
-            const data = await fetchFromApi(
+            const data = await fetchPaid(
               `/fixtures?league=${FOOTBALL_API.LA_LIGA_ID}&season=${CURRENT_SEASON}&live=all`
             );
             responseData = data.response || [];
           }
-          setCache(cacheKey, responseData);
+          if (isStaff || responseData?.length) setCache(cacheKey, responseData);
         }
         break;
 
@@ -254,11 +262,16 @@ serve(async (req) => {
         cacheKey = `team_stats_${FOOTBALL_API.REAL_MADRID_ID}_${CURRENT_SEASON}`;
         responseData = getCached(cacheKey);
         if (!responseData) {
-          const data = await fetchFromApi(
-            `/teams/statistics?league=${FOOTBALL_API.LA_LIGA_ID}&season=${CURRENT_SEASON}&team=${FOOTBALL_API.REAL_MADRID_ID}`
-          );
-          responseData = data.response || null;
-          setCache(cacheKey, responseData);
+          const { data: localMatches } = await getAdminClient().from('matches')
+            .select('home_team,away_team,home_score,away_score,competition,status,home_team_logo,away_team_logo')
+            .eq('status', 'finished').gte('match_date', `${CURRENT_SEASON}-07-01T00:00:00Z`)
+            .lt('match_date', `${CURRENT_SEASON + 1}-07-01T00:00:00Z`).order('match_date', { ascending: true });
+          responseData = localTeamStatistics(localMatches ?? []);
+          if (!responseData && isStaff) {
+            const data = await fetchPaid(`/teams/statistics?league=${FOOTBALL_API.LA_LIGA_ID}&season=${CURRENT_SEASON}&team=${FOOTBALL_API.REAL_MADRID_ID}`);
+            responseData = data.response || null;
+          }
+          if (responseData) setCache(cacheKey, responseData);
         }
         break;
 
@@ -272,12 +285,12 @@ serve(async (req) => {
             responseData = await localFixtures('next', Number(next) || 5);
           }
           if (!responseData) {
-            const data = await fetchFromApi(
+            const data = await fetchPaid(
               `/fixtures?team=${teamId}&next=${next}`
             );
             responseData = data.response || [];
           }
-          setCache(cacheKey, responseData);
+          if (isStaff || responseData?.length) setCache(cacheKey, responseData);
         }
         break;
 
@@ -291,12 +304,12 @@ serve(async (req) => {
             responseData = await localFixtures('last', Number(last) || 5);
           }
           if (!responseData) {
-            const data = await fetchFromApi(
+            const data = await fetchPaid(
               `/fixtures?team=${lastTeamId}&last=${last}`
             );
             responseData = data.response || [];
           }
-          setCache(cacheKey, responseData);
+          if (isStaff || responseData?.length) setCache(cacheKey, responseData);
         }
         break;
 
@@ -311,7 +324,7 @@ serve(async (req) => {
         cacheKey = `fixture_details_${fixtureId}`;
         responseData = getCached(cacheKey);
         if (!responseData) {
-          const data = await fetchFromApi(`/fixtures?id=${fixtureId}`);
+          const data = await fetchPaid(`/fixtures?id=${fixtureId}`);
           responseData = data.response?.[0] || null;
           setCache(cacheKey, responseData);
         }
@@ -328,7 +341,7 @@ serve(async (req) => {
         cacheKey = `fixture_events_${eventsFixtureId}`;
         responseData = getCached(cacheKey);
         if (!responseData) {
-          const data = await fetchFromApi(`/fixtures/events?fixture=${eventsFixtureId}`);
+          const data = await fetchPaid(`/fixtures/events?fixture=${eventsFixtureId}`);
           responseData = data.response || [];
           setCache(cacheKey, responseData);
         }
@@ -345,7 +358,7 @@ serve(async (req) => {
         cacheKey = `fixture_lineups_${lineupsFixtureId}`;
         responseData = getCached(cacheKey);
         if (!responseData) {
-          const data = await fetchFromApi(`/fixtures/lineups?fixture=${lineupsFixtureId}`);
+          const data = await fetchPaid(`/fixtures/lineups?fixture=${lineupsFixtureId}`);
           responseData = data.response || [];
           setCache(cacheKey, responseData);
         }
@@ -362,7 +375,7 @@ serve(async (req) => {
         cacheKey = `fixture_statistics_${statsFixtureId}`;
         responseData = getCached(cacheKey);
         if (!responseData) {
-          const data = await fetchFromApi(`/fixtures/statistics?fixture=${statsFixtureId}`);
+          const data = await fetchPaid(`/fixtures/statistics?fixture=${statsFixtureId}`);
           responseData = data.response || [];
           setCache(cacheKey, responseData);
         }
@@ -383,7 +396,7 @@ serve(async (req) => {
         cacheKey = `search_fixtures_${searchTeam}_${season || 'all'}_${fromDate}_${toDate}`;
         responseData = getCached(cacheKey);
         if (!responseData) {
-          const data = await fetchFromApi(searchEndpoint);
+          const data = await fetchPaid(searchEndpoint);
           responseData = data.response || [];
           setCache(cacheKey, responseData);
         }

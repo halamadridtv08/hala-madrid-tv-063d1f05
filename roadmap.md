@@ -1,5 +1,13 @@
 # Roadmap
 
+## Sécurité — alertes sélectionnées du 2 décembre
+- [x] Protéger les courriels de modération et leurs mises à jour.
+- [x] Protéger les appels payants de matchs et les quantités de paiement ; préserver la tâche planifiée et les statistiques publiques locales.
+- [x] Restreindre les fonctions sensibles et l’historique de connexion ; préserver les réactions publiques sans exposer celles d’un visiteur.
+- [ ] Réinitialisation de saison et restrictions uploads : attente de confirmation des changements d’usage.
+- [x] Vérifier les protections publiques, la connexion invalide dans le navigateur et les tests ciblés ; actualiser uniquement les alertes sélectionnées.
+- [ ] Vérifier paiement, notifications et historique après connexion admin : session de test indisponible sur Supabase externe.
+
 ## Relais des articles vers le compte principal
 - [x] Ajouter et tester le relais automatique, compte articles en priorité, compte principal en secours (15 tests réussis).
 - [x] Livrer la fonction pour déploiement automatique, sans modifier les comptes ni les réglages de publication.

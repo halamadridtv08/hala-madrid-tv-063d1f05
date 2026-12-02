@@ -4,3 +4,10 @@
 - Prerender both slug and legacy UUID article paths, because social crawlers do not execute SPA metadata and older shared links use UUIDs.
 - Apply article focal-point settings to home-page article imagery only; keep article-detail covers in their original presentation.
 - Auto-articles (scrape → AI rewrite → draft/scheduled publish) live in the `auto-articles` edge function; its `apify-crawler.ts` keeps article-provider authentication separate from the main-account gateway and retries only account-credit/auth failures, preventing credential interchange and duplicate runs on timeouts.
+- Password login checks account lockout inside `secure-password-login` and returns no counters to unverified callers; active verified password sessions remain available for the existing 2FA flow.
+- Public football requests serve local or cached data; only verified staff may cause paid provider calls, preventing public visitors from spending quota.
+- Checkout uses saved order quantities, catalog prices and validates the saved total; request quantities never determine payment.
+- Checkout freezes order items before reading them and serializes customer inserts against the order row; later additions cannot change the quantity shipped after payment starts.
+- Live-blog reaction totals are public, but personal reaction highlights stay in the visitor's local storage so a caller-selected identifier cannot reveal another visitor's activity.
+- Automated match sync accepts the configured cron secret or the existing verified scheduler token; the cron job loads the token from its existing encrypted store rather than placing credentials in source.
+- Login-history access binds 2FA verification to the validated auth session identifier via a non-exposed private-schema helper; a different password-only session must not reuse an earlier verification.

@@ -4833,6 +4833,7 @@ export type Database = {
           created_at: string
           expires_at: string
           id: string
+          session_id: string | null
           updated_at: string
           user_id: string
         }
@@ -4841,6 +4842,7 @@ export type Database = {
           created_at?: string
           expires_at: string
           id?: string
+          session_id?: string | null
           updated_at?: string
           user_id: string
         }
@@ -4848,6 +4850,7 @@ export type Database = {
           created_at?: string
           expires_at?: string
           id?: string
+          session_id?: string | null
           updated_at?: string
           user_id?: string
         }
@@ -5457,6 +5460,14 @@ export type Database = {
       }
       internal_record_2fa_verification: {
         Args: { p_ttl_minutes?: number; p_user_id: string }
+        Returns: string
+      }
+      internal_record_session_2fa_verification: {
+        Args: {
+          p_session_id: string
+          p_ttl_minutes?: number
+          p_user_id: string
+        }
         Returns: string
       }
       is_auth_user_identifier: {

@@ -2,10 +2,11 @@
 // + FotMob match details (events, scorer names). Function name kept for backward compatibility.
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { canSwitchAccount, flashscoreEnabled, isProtectedSquad, matchAccounts } from './sync-policy.ts';
+import { hasCronAuthorization } from './automation-auth.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-cron-secret',
 };
 
 const GATEWAY_URL = 'https://connector-gateway.lovable.dev/apify';
@@ -790,8 +791,25 @@ Deno.serve(async (req) => {
     const body: Json = req.method === 'POST' ? await req.json().catch(() => ({})) : {};
     const action = String(body.action ?? 'fixtures');
 
-    // Scheduled automatic live check: public, but only runs during a Real Madrid match window
-    // and at most once every 90s per match (throttled in the database), no custom input.
+    let isCron = action === 'live-auto' && hasCronAuthorization(req.headers, Deno.env.get('CRON_SECRET'));
+    const scheduledToken = req.headers.get('x-cron-token');
+    if (action === 'live-auto' && !isCron && scheduledToken) {
+      const { data: valid, error } = await admin.rpc('verify_auto_articles_cron_token', { p_token: scheduledToken });
+      isCron = !error && valid === true;
+    }
+    if (!isCron) {
+      const token = req.headers.get('Authorization')?.replace('Bearer ', '');
+      if (!token) return json({ error: 'Authentification requise' }, 401);
+      const userClient = createClient(supabaseUrl, Deno.env.get('SUPABASE_ANON_KEY') ?? '', {
+        global: { headers: { Authorization: `Bearer ${token}` } },
+      });
+      const { data: { user }, error: authError } = await userClient.auth.getUser();
+      if (authError || !user) return json({ error: 'Session invalide' }, 401);
+      const { data: roles } = await admin.from('user_roles').select('role').eq('user_id', user.id).in('role', ['admin', 'moderator']);
+      if (!roles?.length) return json({ error: 'Accès administrateur requis' }, 403);
+    }
+
+    // Scheduled or authenticated staff only: never spend credits from a public call.
     if (action === 'live-auto') {
       // Admin kill switch: when disabled, skip before any Apify call (zero credits spent).
       const { data: flag, error: flagError } = await admin.from('site_content').select('content_value').eq('content_key', 'flashscore_live_enabled').maybeSingle();
@@ -800,16 +818,6 @@ Deno.serve(async (req) => {
       }
       return json({ success: true, action, ...(await liveAction(admin, {})) });
     }
-
-    const token = req.headers.get('Authorization')?.replace('Bearer ', '');
-    if (!token) return json({ error: 'Authentification requise' }, 401);
-    const userClient = createClient(supabaseUrl, Deno.env.get('SUPABASE_ANON_KEY') ?? '', {
-      global: { headers: { Authorization: `Bearer ${token}` } },
-    });
-    const { data: { user }, error: authError } = await userClient.auth.getUser();
-    if (authError || !user) return json({ error: 'Session invalide' }, 401);
-    const { data: role } = await admin.from('user_roles').select('role').eq('user_id', user.id).in('role', ['admin', 'moderator']).maybeSingle();
-    if (!role) return json({ error: 'Accès administrateur requis' }, 403);
 
     let result: Json;
     if (action === 'fixtures') result = await fixturesAction(admin, body);

@@ -166,55 +166,10 @@ export function AuthModal({ open, onOpenChange }: AuthModalProps) {
     }
   };
 
-  const checkIfBlocked = async (): Promise<boolean> => {
-    try {
-      const ip = await getClientIP();
-      const { data, error } = await supabase.rpc("check_login_blocked", {
-        p_email: email,
-        p_ip_address: ip,
-      });
-
-      if (error) {
-        console.error("Error checking block status:", error);
-        return false;
-      }
-
-      if (data && data.length > 0) {
-        const blockInfo = data[0];
-        setFailedAttempts(blockInfo.failed_attempts || 0);
-
-        if (blockInfo.is_blocked) {
-          setIsBlocked(true);
-          setBlockedUntil(new Date(blockInfo.blocked_until));
-          const remainingMinutes = Math.ceil(
-            (new Date(blockInfo.blocked_until).getTime() - Date.now()) / 60000
-          );
-          setError(
-            `🔒 Compte temporairement bloqué. Trop de tentatives échouées (${blockInfo.failed_attempts}/5). Réessayez dans ${remainingMinutes} minutes.`
-          );
-          return true;
-        }
-      }
-
-      setIsBlocked(false);
-      setBlockedUntil(null);
-      return false;
-    } catch (error) {
-      console.error("Error in block check:", error);
-      return false;
-    }
-  };
-
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
     setError(null);
-
-    const blocked = await checkIfBlocked();
-    if (blocked) {
-      setLoading(false);
-      return;
-    }
 
     const validation = loginSchema.safeParse({ email, password });
     if (!validation.success) {
@@ -224,16 +179,17 @@ export function AuthModal({ open, onOpenChange }: AuthModalProps) {
     }
 
     try {
-      const { data, error } = await supabase.auth.signInWithPassword({
-        email: validation.data.email,
-        password: validation.data.password,
+      const { data: result, error: loginError } = await supabase.functions.invoke('secure-password-login', {
+        body: validation.data,
       });
-
-      if (error) {
-        await logLoginAttempt(email, false);
-        await checkIfBlocked();
-        throw error;
+      if (loginError || !result?.success || !result.session) {
+        throw new Error(result?.error || 'Connexion impossible. Réessayez plus tard.');
       }
+      const { data, error } = await supabase.auth.setSession({
+        access_token: result.session.access_token,
+        refresh_token: result.session.refresh_token,
+      });
+      if (error) throw error;
 
       if (data.user) {
         const requires2FA = await checkAdminRequires2FA(data.user.id);
@@ -248,7 +204,6 @@ export function AuthModal({ open, onOpenChange }: AuthModalProps) {
           return;
         }
 
-        await logLoginAttempt(email, true);
         setIsBlocked(false);
         setBlockedUntil(null);
         setFailedAttempts(0);

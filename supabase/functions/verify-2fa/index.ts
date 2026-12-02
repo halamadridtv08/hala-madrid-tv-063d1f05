@@ -1,4 +1,5 @@
 import { createClient } from 'npm:@supabase/supabase-js@2'
+import { verifiedSessionId } from './session-policy.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -29,6 +30,8 @@ Deno.serve(async (req) => {
     const { data: claimsData, error: claimsError } = await anon.auth.getClaims(token)
     if (claimsError || !claimsData?.claims?.sub) return json({ error: 'Unauthorized' }, 401)
     const userId = claimsData.claims.sub as string
+    const sessionId = verifiedSessionId(claimsData.claims)
+    if (!sessionId) return json({ error: 'Session invalide. Reconnectez-vous.' }, 401)
 
     let body: { code?: unknown; type?: unknown }
     try {
@@ -80,8 +83,9 @@ Deno.serve(async (req) => {
 
     if (!verified) return json({ verified: false }, 200)
 
-    const { data: expiresAt, error: recordError } = await admin.rpc('internal_record_2fa_verification', {
+    const { data: expiresAt, error: recordError } = await admin.rpc('internal_record_session_2fa_verification', {
       p_user_id: userId,
+      p_session_id: sessionId,
       p_ttl_minutes: 480,
     })
     if (recordError) {

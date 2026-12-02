@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
+import { readOwnReactions } from '@/lib/liveBlogReactionPrivacy';
 
 export const REACTION_EMOJIS = ['🔥', '😭', '👑', '✅', '❌', '😐'] as const;
 
@@ -24,29 +25,29 @@ export const useLiveBlogReactions = (matchId: string | undefined) => {
   const [counts, setCounts] = useState<ReactionCounts>({});
   const [mine, setMine] = useState<ReactionMine>({});
   const identifier = useMemo(() => getVisitorIdentifier(), []);
+  const ownKey = `${IDENTIFIER_KEY}:reactions:${matchId ?? ''}`;
+
+  useEffect(() => {
+    setMine(readOwnReactions(window.localStorage, ownKey));
+  }, [ownKey]);
 
   const fetchReactions = useCallback(async () => {
     if (!matchId) return;
     const { data, error } = await (supabase as any).rpc('get_live_blog_reactions', {
       p_match_id: matchId,
-      p_user_identifier: identifier,
+      p_user_identifier: null,
     });
     if (error) {
       console.error('Error loading live blog reactions:', error);
       return;
     }
     const nextCounts: ReactionCounts = {};
-    const nextMine: ReactionMine = {};
     (data || []).forEach((row: { entry_id: string; emoji: string; total: number; reacted: boolean }) => {
       nextCounts[row.entry_id] = nextCounts[row.entry_id] || {};
       nextCounts[row.entry_id][row.emoji] = Number(row.total);
-      if (row.reacted) {
-        nextMine[row.entry_id] = [...(nextMine[row.entry_id] || []), row.emoji];
-      }
     });
     setCounts(nextCounts);
-    setMine(nextMine);
-  }, [matchId, identifier]);
+  }, [matchId]);
 
   useEffect(() => {
     fetchReactions();
@@ -95,10 +96,15 @@ export const useLiveBlogReactions = (matchId: string | undefined) => {
 
       if (error) {
         console.error('Error toggling reaction:', error);
+        setMine(mine);
         fetchReactions();
+      } else {
+        const list = mine[entryId] || [];
+        const nextMine = { ...mine, [entryId]: alreadyReacted ? list.filter((e) => e !== emoji) : [...list, emoji] };
+        try { window.localStorage.setItem(ownKey, JSON.stringify(nextMine)); } catch { /* storage unavailable */ }
       }
     },
-    [mine, identifier, fetchReactions]
+    [mine, identifier, fetchReactions, ownKey]
   );
 
   return { counts, mine, toggleReaction, refresh: fetchReactions };

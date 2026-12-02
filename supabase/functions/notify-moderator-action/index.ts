@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { Resend } from "npm:resend@2.0.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
+import { isEntityId, notificationUrl, scopeNotificationUpdate } from './notification-policy.ts';
 
 const resend = new Resend(Deno.env.get("RESEND_API_KEY"));
 
@@ -98,6 +99,12 @@ const handler = async (req: Request): Promise<Response> => {
       );
     }
 
+    if (!isEntityId(entity_id)) {
+      return new Response(JSON.stringify({ error: 'Invalid entity_id' }), {
+        status: 400, headers: { "Content-Type": "application/json", ...corsHeaders },
+      });
+    }
+
     const safeTitle = escapeHtml(entity_title).slice(0, 300);
     const safeModEmail = escapeHtml(moderator_email).slice(0, 320);
     const safeActionLabel = escapeHtml(ACTION_LABELS[action_type] || action_type);
@@ -125,9 +132,7 @@ const handler = async (req: Request): Promise<Response> => {
 
     console.log(`Sending notification to ${adminEmails.length} admin(s)`);
 
-    const viewUrl = action_type === 'article_published' 
-      ? `${supabaseUrl.replace('.supabase.co', '.lovable.app')}/news/${entity_id}`
-      : `${supabaseUrl.replace('.supabase.co', '.lovable.app')}/admin?tab=flash-news`;
+    const viewUrl = escapeHtml(notificationUrl('https://hala-madrid-tv.lovable.app', action_type, entity_id));
 
     // Send email to all admins
     const emailResponse = await resend.emails.send({
@@ -198,11 +203,10 @@ const handler = async (req: Request): Promise<Response> => {
 
     // Mark the action as notified in the database
     if (entity_id) {
-      await supabase
-        .from('moderator_actions')
-        .update({ notification_sent: true })
-        .eq('entity_id', entity_id)
-        .eq('action_type', action_type);
+      await scopeNotificationUpdate(
+        supabase.from('moderator_actions').update({ notification_sent: true }),
+        entity_id, action_type, user.id,
+      );
     }
 
     return new Response(

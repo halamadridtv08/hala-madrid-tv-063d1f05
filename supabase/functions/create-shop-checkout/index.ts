@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "npm:@supabase/supabase-js@2.57.2";
+import { trustedOrderItems } from './order-policy.ts';
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -19,7 +20,7 @@ serve(async (req) => {
       Deno.env.get("SUPABASE_ANON_KEY") ?? ""
     );
 
-    const authHeader = req.headers.get("Authorization")!;
+    const authHeader = req.headers.get("Authorization") ?? '';
     const token = authHeader.replace("Bearer ", "");
     const { data } = await supabaseClient.auth.getUser(token);
     const user = data.user;
@@ -30,9 +31,9 @@ serve(async (req) => {
       apiVersion: "2025-08-27.basil",
     });
 
-    const { orderId, items, discountCode } = await req.json();
+    const { orderId } = await req.json();
 
-    if (!orderId || !Array.isArray(items) || items.length === 0) {
+    if (typeof orderId !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(orderId)) {
       throw new Error("Données de commande invalides");
     }
 
@@ -45,7 +46,7 @@ serve(async (req) => {
     // Ownership check: order must belong to the authenticated user
     const { data: existingOrder, error: orderErr } = await supabaseAdmin
       .from("shop_orders")
-      .select("id, user_id")
+      .select("id, user_id, payment_status, total_price, discount_code")
       .eq("id", orderId)
       .maybeSingle();
     if (orderErr) throw new Error("Impossible de vérifier la commande");
@@ -56,13 +57,16 @@ serve(async (req) => {
       });
     }
 
-    type ClientItem = { productId?: string; product_id?: string; quantity: number };
-    const normalized: { productId: string; quantity: number }[] = items.map((i: ClientItem) => {
-      const productId = i.productId || i.product_id;
-      const quantity = Math.max(1, Math.min(99, Math.floor(Number(i.quantity) || 0)));
-      if (!productId || quantity < 1) throw new Error("Article invalide dans la commande");
-      return { productId, quantity };
-    });
+    if (existingOrder.payment_status === 'paid') throw new Error('Commande déjà payée');
+    // Freeze quantities before reading them so further customer inserts cannot change what ships.
+    const { data: frozen, error: freezeError } = await supabaseAdmin.from('shop_orders')
+      .update({ payment_status: 'processing' }).eq('id', orderId).eq('user_id', user.id)
+      .eq('payment_status', 'unpaid').select('id').maybeSingle();
+    if (freezeError || !frozen) throw new Error('Paiement déjà en cours pour cette commande');
+    const { data: savedItems, error: itemsError } = await supabaseAdmin
+      .from('shop_order_items').select('product_id, quantity').eq('order_id', orderId);
+    if (itemsError) throw new Error('Impossible de vérifier les articles de la commande');
+    const normalized = trustedOrderItems(savedItems ?? []);
 
     const { data: products, error: productsErr } = await supabaseAdmin
       .from("shop_products")
@@ -84,11 +88,12 @@ serve(async (req) => {
       return sum + Number(p.price) * it.quantity;
     }, 0);
 
-    if (discountCode && typeof discountCode === "string") {
+    const savedDiscountCode = existingOrder.discount_code;
+    if (savedDiscountCode && typeof savedDiscountCode === "string") {
       const { data: discount } = await supabaseAdmin
         .from("shop_discount_codes")
         .select("*")
-        .eq("code", discountCode.toUpperCase())
+        .eq("code", savedDiscountCode.toUpperCase())
         .eq("is_active", true)
         .maybeSingle();
       if (discount) {
@@ -106,6 +111,11 @@ serve(async (req) => {
           discountAmount = Math.max(0, Math.min(discountAmount, subtotal));
         }
       }
+    }
+
+    const payable = Math.max(0, Math.round((subtotal - discountAmount) * 100));
+    if (Math.round(Number(existingOrder.total_price) * 100) !== payable) {
+      throw new Error('Le montant enregistré ne correspond pas aux articles. Recréez la commande.');
     }
 
     // Check for existing Stripe customer

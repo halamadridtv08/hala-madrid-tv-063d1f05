@@ -238,7 +238,7 @@ serve(async (req) => {
       console.error("Error sending email:", emailError);
       // Try with fallback sender - Resend test mode only allows sending to own email
       const fallbackRecipient = "halamadridtv08@gmail.com";
-      console.log(`Trying fallback: sending to ${fallbackRecipient} via onboarding@resend.dev`);
+      console.log('Trying fallback email delivery');
       
       const { error: fallbackError } = await resend.emails.send({
         from: "HalaMadrid TV <onboarding@resend.dev>",
