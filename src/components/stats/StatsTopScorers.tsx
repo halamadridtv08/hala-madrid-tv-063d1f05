@@ -1,3 +1,4 @@
+import { FootballIcon } from '@/components/matches/FootballIcon';
 
 import { ChartBarIcon } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -12,21 +13,21 @@ interface StatsTopScorersProps {
 export const StatsTopScorers = ({ topScorers }: StatsTopScorersProps) => {
   return (
     <Card className="transform transition-all hover:shadow-lg">
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <ChartBarIcon className="h-5 w-5 text-madrid-gold" />
+      <CardHeader className="p-3 sm:p-4">
+        <CardTitle className="flex items-center gap-2 text-sm sm:text-base">
+          <FootballIcon type="goal" />
           Meilleurs Buteurs
         </CardTitle>
       </CardHeader>
-      <CardContent>
+      <CardContent className="p-3 pt-0 sm:p-4 sm:pt-0">
         {topScorers && topScorers.length > 0 ? (
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
             <div className="overflow-x-auto">
               <ChartContainer
                 config={{
                   goals: { color: "#00529F" }
                 }}
-                className="h-72 min-w-[300px]"
+                className="h-44 w-full min-w-0 aspect-auto sm:h-52"
               >
                 <BarChart data={topScorers}>
                   <CartesianGrid strokeDasharray="3 3" />
@@ -38,7 +39,7 @@ export const StatsTopScorers = ({ topScorers }: StatsTopScorersProps) => {
               </ChartContainer>
             </div>
             <div className="overflow-x-auto">
-              <Table>
+              <Table className="compact-football-table">
                 <TableHeader>
                   <TableRow>
                     <TableHead>Joueur</TableHead>
@@ -50,11 +51,11 @@ export const StatsTopScorers = ({ topScorers }: StatsTopScorersProps) => {
                   {topScorers.map((player) => (
                     <TableRow key={player.name} className="hover:bg-muted/50 transition-colors">
                       <TableCell className="font-medium">
-                      <div className="flex items-center gap-2 whitespace-nowrap">
-                        <div className="w-8 h-8 rounded-full overflow-hidden flex-shrink-0">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <div className="w-7 h-7 rounded-full overflow-hidden flex-shrink-0">
                           <img src={player.image_url} alt={player.name} className="w-full h-full object-cover" />
                         </div>
-                        <span className="truncate">{player.name}</span>
+                        <span className="break-words leading-tight">{player.name}</span>
                       </div>
                       </TableCell>
                       <TableCell className="text-right">{player.goals}</TableCell>

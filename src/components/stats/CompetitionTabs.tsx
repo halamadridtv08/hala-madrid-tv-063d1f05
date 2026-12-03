@@ -31,8 +31,8 @@ export const CompetitionTabs = ({
 
   return (
     <Tabs defaultValue="live" value={activeTab} onValueChange={setActiveTab}>
-      <div className="w-full overflow-x-auto mb-8">
-        <TabsList className="inline-flex w-full md:w-auto min-w-full md:min-w-0">
+      <div className="w-full overflow-x-auto mb-4">
+        <TabsList className="inline-flex w-max min-w-full justify-start">
           <TabsTrigger value="live" className="text-xs sm:text-sm whitespace-nowrap flex items-center gap-1">
             <Radio className="h-3 w-3 text-destructive animate-pulse" />
             La Liga Live
@@ -50,9 +50,9 @@ export const CompetitionTabs = ({
         </TabsList>
       </div>
 
-      <TabsContent value="live" className="space-y-8">
+      <TabsContent value="live" className="space-y-4">
         <LiveScores />
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <LaLigaStandings />
           <TeamStatsLive />
         </div>
@@ -63,7 +63,7 @@ export const CompetitionTabs = ({
       </TabsContent>
 
       {["laliga", "cl", "copaDelRey", "supercoupeEurope", "supercoupeEspagne"].map((competition) => (
-        <TabsContent key={competition} value={competition} className="space-y-8">
+        <TabsContent key={competition} value={competition} className="space-y-4">
           <StatsPerformance teamPerformance={teamPerformance[competition]} />
           <StatsTopScorers topScorers={topScorers[competition]} />
           <StatsTopAssists topAssists={topAssists[competition]} />

@@ -1,4 +1,4 @@
-import { FootballIcon, FootballIconCredits } from '@/components/matches/FootballIcon';
+import { FootballIcon } from '@/components/matches/FootballIcon';
 import { motion } from 'framer-motion';
 import { ArrowRightCircle, ArrowLeftCircle, ArrowRightLeft } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -202,7 +202,6 @@ export const LiveBlogEntryCard = ({
         />
       )}
 
-      <FootballIconCredits />
       <EntryReactions counts={reactionCounts} mine={myReactions} onToggle={onToggleReaction} />
     </motion.article>
   );

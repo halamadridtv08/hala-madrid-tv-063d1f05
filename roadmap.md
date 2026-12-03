@@ -33,7 +33,7 @@
 - Deux comptes Apify : bascule automatique possible
 
 ## Présentation des matchs — références FotMob
-- [ ] Compacter résumé, compositions, événements et classements sur mobile et ordinateur.
-- [ ] Utiliser des icônes Flaticon cohérentes, avec attribution, et les portraits dans les événements.
-- [ ] Afficher les statistiques blanc Real Madrid / couleur adverse, à domicile comme à l'extérieur.
-- [ ] Vérifier les écrans publics sur téléphone et ordinateur.
+- [x] Compacter résumé, compositions, événements et classements sur mobile et ordinateur.
+- [x] Utiliser des icônes Flaticon cohérentes, avec attribution, et les portraits dans les événements.
+- [x] Afficher les statistiques blanc Real Madrid / couleur adverse, à domicile comme à l'extérieur.
+- [x] Vérifier les écrans publics sur téléphone et ordinateur : match Alavés, portrait Bellingham, couleurs et navigation ; 2 tests réussis. Classement LaLiga non vérifiable en données réelles : source actuellement indisponible.

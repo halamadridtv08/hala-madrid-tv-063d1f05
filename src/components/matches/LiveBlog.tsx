@@ -1,3 +1,4 @@
+import { FootballIconCredits } from './FootballIcon';
 import { playerPortrait } from '@/lib/matchPresentation';
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -140,6 +141,7 @@ export const LiveBlog = ({ matchId, isLive = false }: LiveBlogProps) => {
         </CardContent>
       </Card>
 
+      <FootballIconCredits />
       <LiveBlogComments matchId={matchId} />
     </div>
   );

@@ -1,3 +1,4 @@
+import { playerPortrait } from '@/lib/matchPresentation';
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { loadCompetitionAliases } from "@/utils/competitionNormalizer";
@@ -100,7 +101,7 @@ type StatRow = {
   minutes_played: number | null;
   yellow_cards: number | null;
   red_cards: number | null;
-  players: { name: string | null; image_url: string | null } | null;
+  players: { name: string | null; image_url: string | null; formation_image_url: string | null; profile_image_url: string | null } | null;
 };
 
 const aggregatePlayers = (stats: StatRow[]) => {
@@ -115,8 +116,8 @@ const aggregatePlayers = (stats: StatRow[]) => {
       player = {
         player_id: stat.player_id,
         name,
-        image: stat.players?.image_url || "/placeholder.svg",
-        image_url: stat.players?.image_url ?? null,
+        image: (stat.players ? playerPortrait(stat.players) : null) || "/placeholder.svg",
+        image_url: stat.players ? playerPortrait(stat.players) : null,
         goals: 0,
         assists: 0,
         minutes: 0,
@@ -214,7 +215,7 @@ export const useAllCompetitionStats = () => {
         ),
         fetchAllRows<StatRow>(
           "player_stats",
-          "player_id, match_id, goals, assists, minutes_played, yellow_cards, red_cards, players(name, image_url)"
+          "player_id, match_id, goals, assists, minutes_played, yellow_cards, red_cards, players(name, image_url, formation_image_url, profile_image_url)"
         ),
         loadCompetitionAliases(),
       ]);

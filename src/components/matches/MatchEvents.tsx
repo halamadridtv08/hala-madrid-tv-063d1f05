@@ -1,3 +1,5 @@
+import { FootballIcon, FootballIconCredits } from './FootballIcon';
+import { playerPortrait } from '@/lib/matchPresentation';
 import { useState, useEffect } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -23,6 +25,7 @@ interface Player {
   name: string;
   image_url: string | null;
   profile_image_url: string | null;
+  formation_image_url: string | null;
 }
 
 export const MatchEvents = ({ matchDetails }: MatchEventsProps) => {
@@ -36,7 +39,7 @@ export const MatchEvents = ({ matchDetails }: MatchEventsProps) => {
   const fetchRealMadridPlayers = async () => {
     const { data, error } = await supabase
       .from('players')
-      .select('id, name, image_url, profile_image_url')
+      .select('id, name, image_url, profile_image_url, formation_image_url')
       .eq('is_active', true);
 
     if (error) {
@@ -180,7 +183,7 @@ export const MatchEvents = ({ matchDetails }: MatchEventsProps) => {
       return matchRatio >= 0.5;
     });
 
-    return player?.profile_image_url || player?.image_url || null;
+    return player ? playerPortrait(player) : null;
   };
 
   // Extraire les événements - supporter plusieurs structures de données
@@ -309,14 +312,14 @@ export const MatchEvents = ({ matchDetails }: MatchEventsProps) => {
   };
 
   const EventSection = ({ title, icon: Icon, children }: any) => (
-    <div className="mb-6">
-      <div className="flex items-center gap-2 mb-4 p-2 bg-muted/30 rounded-t-lg border-b-2 border-border">
-        <Icon className="h-5 w-5 text-muted-foreground" />
+    <div className="mb-3">
+      <div className="flex items-center gap-2 mb-2 p-2 bg-muted/30 rounded-t-lg border-b-2 border-border">
+        <Icon className="h-4 w-4 text-muted-foreground" />
         <h3 className="font-bold text-sm uppercase tracking-wide text-muted-foreground">
           {title}
         </h3>
       </div>
-      <div className="space-y-2">
+      <div className="space-y-1">
         {children}
       </div>
     </div>
@@ -336,21 +339,21 @@ export const MatchEvents = ({ matchDetails }: MatchEventsProps) => {
     const playerImage = getPlayerImage(player, team);
     
     return (
-      <div className={`flex items-center gap-3 p-3 hover:bg-muted/30 rounded-lg transition-colors ${isRightSide ? 'flex-row-reverse' : ''}`}>
-        <Avatar className="h-10 w-10 border-2 border-border">
+      <div className={`flex items-center gap-2 px-1 py-2 hover:bg-muted/30 rounded-lg transition-colors ${isRightSide ? 'flex-row-reverse' : ''}`}>
+        <Avatar className="h-8 w-8 border border-border">
           {playerImage && <AvatarImage src={playerImage} alt={formatPlayerName(player)} />}
-          <AvatarFallback className="bg-madrid-blue text-white text-xs">
+          <AvatarFallback className="bg-muted text-muted-foreground text-xs">
             {getPlayerInitials(player)}
           </AvatarFallback>
         </Avatar>
         
-        <div className={`flex-1 ${isRightSide ? 'text-right' : ''}`}>
-          <div className="font-semibold text-foreground">
+        <div className={`min-w-0 flex-1 ${isRightSide ? 'text-right' : ''}`}>
+          <div className="text-xs sm:text-sm font-semibold text-foreground">
             {formatPlayerName(player)}
           </div>
           {detail && (
-            <div className="text-sm text-muted-foreground flex items-center gap-1">
-              {Icon && <Icon className="h-3 w-3" />}
+            <div className="text-xs text-muted-foreground flex items-center gap-1">
+              {Icon && <FootballIcon type={Icon === ArrowRightLeft ? "out" : "assist"} className="text-xs" />}
               {detail}
             </div>
           )}
@@ -362,10 +365,10 @@ export const MatchEvents = ({ matchDetails }: MatchEventsProps) => {
         </div>
 
         {Icon && iconColor && (
-          <Icon className={`h-5 w-5 ${iconColor}`} />
+          <FootballIcon type={Icon === Goal || Icon === Shield ? "goal" : Icon === ArrowRightLeft ? "substitution" : "whistle"} className="text-base text-muted-foreground" />
         )}
 
-        <Badge className="bg-green-600 hover:bg-green-700 text-white min-w-[45px] justify-center font-bold">
+        <Badge className="bg-muted text-muted-foreground min-w-9 justify-center px-1.5 text-[11px] font-semibold">
           {minute}'
         </Badge>
 
@@ -420,37 +423,29 @@ export const MatchEvents = ({ matchDetails }: MatchEventsProps) => {
     const isRed = card.type === 'red';
     
     return (
-      <div key={index} className={`flex items-center gap-3 p-3 hover:bg-muted/30 rounded-lg transition-colors ${isRightSide ? 'flex-row-reverse' : ''}`}>
-        <Avatar className="h-10 w-10 border-2 border-border">
+      <div key={index} className={`flex items-center gap-2 px-1 py-2 hover:bg-muted/30 rounded-lg transition-colors ${isRightSide ? 'flex-row-reverse' : ''}`}>
+        <Avatar className="h-8 w-8 border border-border">
           {getPlayerImage(card.player, card.team) && (
-            <AvatarImage src={getPlayerImage(card.player, card.team)!} alt={formatPlayerName(card.player)} />
+            <AvatarImage src={getPlayerImage(card.player, card.team) || undefined} alt={formatPlayerName(card.player)} />
           )}
-          <AvatarFallback className="bg-madrid-blue text-white text-xs">
+          <AvatarFallback className="bg-muted text-muted-foreground text-xs">
             {getPlayerInitials(card.player)}
           </AvatarFallback>
         </Avatar>
         
-        <div className={`flex-1 ${isRightSide ? 'text-right' : ''}`}>
-          <div className="font-semibold text-foreground">
+        <div className={`min-w-0 flex-1 ${isRightSide ? 'text-right' : ''}`}>
+          <div className="text-xs sm:text-sm font-semibold text-foreground">
             {formatPlayerName(card.player)}
           </div>
-          <div className="text-sm text-muted-foreground flex items-center gap-1">
+          <div className="text-xs text-muted-foreground flex items-center gap-1">
             <Flag className="h-3 w-3" />
             Faute
           </div>
         </div>
 
-        {/* Carton visuel */}
-        {card.card_type === 'second_yellow' || card.type === 'second_yellow' ? (
-          <div className="relative w-7 h-9">
-            <div className="absolute w-6 h-8 rounded-sm shadow-md bg-yellow-400 left-0 top-0" />
-            <div className="absolute w-6 h-8 rounded-sm shadow-md bg-red-600 left-1 top-1" />
-          </div>
-        ) : (
-          <div className={`w-6 h-8 rounded-sm shadow-md ${isRed ? 'bg-red-600' : 'bg-yellow-400'}`} />
-        )}
+        <FootballIcon type={card.card_type === 'second_yellow' || card.type === 'second_yellow' ? 'second_yellow' : isRed ? 'red' : 'yellow'} className="h-4 w-4" />
 
-        <Badge className="bg-green-600 hover:bg-green-700 text-white min-w-[45px] justify-center font-bold">
+        <Badge className="bg-muted text-muted-foreground min-w-9 justify-center px-1.5 text-[11px] font-semibold">
           {card.minute}'
         </Badge>
       </div>
@@ -509,10 +504,10 @@ export const MatchEvents = ({ matchDetails }: MatchEventsProps) => {
   };
 
   return (
-    <Card>
-      <CardContent className="pt-6">
+    <Card className="border-0 shadow-none">
+      <CardContent className="p-0">
         {/* Toggle pour trier par minute */}
-        <div className="flex items-center justify-between mb-6 p-3 bg-muted/50 rounded-lg">
+        <div className="flex items-center justify-between mb-3 p-2 bg-muted/50 rounded-lg">
           <Label htmlFor="sort-mode" className="text-sm font-medium cursor-pointer">
             Classez les événements par minute
           </Label>
@@ -525,7 +520,7 @@ export const MatchEvents = ({ matchDetails }: MatchEventsProps) => {
 
         {/* Affichage par minute (timeline combinée) */}
         {sortByMinute ? (
-          <div className="space-y-2">
+          <div className="space-y-1">
             {combinedTimeline.length > 0 ? (
               combinedTimeline.map((event, index) => renderEvent(event, index))
             ) : (
@@ -605,6 +600,7 @@ export const MatchEvents = ({ matchDetails }: MatchEventsProps) => {
             )}
           </>
         )}
+        <FootballIconCredits />
       </CardContent>
     </Card>
   );

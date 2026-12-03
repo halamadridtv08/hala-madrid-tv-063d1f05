@@ -1,3 +1,4 @@
+import { teamColorToken } from '@/lib/matchPresentation';
 import { Card, CardContent } from "@/components/ui/card";
 import { Activity, Shield, Share2, Flag } from "lucide-react";
 
@@ -126,178 +127,42 @@ export const MatchStatistics = ({ matchDetails, homeTeam, awayTeam }: MatchStati
     }
   };
 
-  const renderProgressBar = (homeValue: number, awayValue: number) => {
-    const total = homeValue + awayValue;
-    const homePercent = total === 0 ? 50 : Math.round((homeValue / total) * 100);
-    const awayPercent = total === 0 ? 50 : 100 - homePercent;
-
-    return (
-      <div className="flex h-2 my-2 w-full bg-gray-200 rounded-full overflow-hidden">
-        <div 
-          className="bg-madrid-blue" 
-          style={{ width: `${homePercent}%` }}
-        ></div>
-        <div 
-          className="bg-blue-500" 
-          style={{ width: `${awayPercent}%` }}
-        ></div>
-      </div>
-    );
-  };
-
+  const row = (label: string, home: number, away: number, suffix = '') => (
+    <div key={label} className="grid min-h-10 grid-cols-[minmax(44px,1fr)_minmax(0,2.5fr)_minmax(44px,1fr)] items-center gap-2 text-xs sm:text-sm">
+      <span className={`match-team-${teamColorToken(homeTeam)} justify-self-start rounded-full px-2 py-1 font-semibold tabular-nums ${home > away ? 'team-stat-fill border border-border' : ''}`}>{home}{suffix}</span>
+      <span className="text-center font-medium leading-tight">{label}</span>
+      <span className={`match-team-${teamColorToken(awayTeam)} justify-self-end rounded-full px-2 py-1 font-semibold tabular-nums ${away > home ? 'team-stat-fill border border-border' : ''}`}>{away}{suffix}</span>
+    </div>
+  );
+  const totalPossession = homePossession + awayPossession;
   return (
-    <Card className="mt-6">
-      <CardContent className="pt-6">
-        <div className="space-y-8">
-          {/* Statistiques d'attaque */}
-          <div>
-            <h3 className="text-lg font-semibold flex items-center mb-4">
-              <Activity className="mr-2 h-5 w-5 text-madrid-blue" />
-              Attaque
-            </h3>
-            <div className="space-y-4">
-              <div>
-                <div className="flex justify-between text-sm">
-                  <span>{stats.attack.totalShots.home}</span>
-                  <span className="font-medium">Tirs totaux</span>
-                  <span>{stats.attack.totalShots.away}</span>
-                </div>
-                {renderProgressBar(stats.attack.totalShots.home, stats.attack.totalShots.away)}
-              </div>
-              
-              <div>
-                <div className="flex justify-between text-sm">
-                  <span>{stats.attack.shotsOnTarget.home}</span>
-                  <span className="font-medium">Tirs cadrés</span>
-                  <span>{stats.attack.shotsOnTarget.away}</span>
-                </div>
-                {renderProgressBar(stats.attack.shotsOnTarget.home, stats.attack.shotsOnTarget.away)}
-              </div>
-              
-              <div>
-                <div className="flex justify-between text-sm">
-                  <span>{stats.attack.shotsOffTarget.home}</span>
-                  <span className="font-medium">Tirs non cadrés</span>
-                  <span>{stats.attack.shotsOffTarget.away}</span>
-                </div>
-                {renderProgressBar(stats.attack.shotsOffTarget.home, stats.attack.shotsOffTarget.away)}
-              </div>
-            </div>
-          </div>
-          
-          {/* Statistiques de défense */}
-          <div>
-            <h3 className="text-lg font-semibold flex items-center mb-4">
-              <Shield className="mr-2 h-5 w-5 text-madrid-blue" />
-              Défense
-            </h3>
-            <div className="space-y-4">
-              <div>
-                <div className="flex justify-between text-sm">
-                  <span>{stats.defense.saves.home}</span>
-                  <span className="font-medium">Arrêts du gardien</span>
-                  <span>{stats.defense.saves.away}</span>
-                </div>
-                {renderProgressBar(stats.defense.saves.home, stats.defense.saves.away)}
-              </div>
-              
-              <div>
-                <div className="flex justify-between text-sm">
-                  <span>{stats.defense.tackles.home}</span>
-                  <span className="font-medium">Tacles</span>
-                  <span>{stats.defense.tackles.away}</span>
-                </div>
-                {renderProgressBar(stats.defense.tackles.home, stats.defense.tackles.away)}
-              </div>
-            </div>
-          </div>
-          
-          {/* Statistiques de passes */}
-          <div>
-            <h3 className="text-lg font-semibold flex items-center mb-4">
-              <Share2 className="mr-2 h-5 w-5 text-madrid-blue" />
-              Distribution
-            </h3>
-            <div className="space-y-4">
-              <div>
-                <div className="flex justify-between text-sm">
-                  <span>{stats.distribution.possession.home}%</span>
-                  <span className="font-medium">Possession du ballon</span>
-                  <span>{stats.distribution.possession.away}%</span>
-                </div>
-                {renderProgressBar(stats.distribution.possession.home, stats.distribution.possession.away)}
-              </div>
-
-              <div>
-                <div className="flex justify-between text-sm">
-                  <span>{stats.distribution.totalPasses.home}</span>
-                  <span className="font-medium">Total des passes</span>
-                  <span>{stats.distribution.totalPasses.away}</span>
-                </div>
-                {renderProgressBar(stats.distribution.totalPasses.home, stats.distribution.totalPasses.away)}
-              </div>
-              
-              <div>
-                <div className="flex justify-between text-sm">
-                  <span>{stats.distribution.completedPasses.home}</span>
-                  <span className="font-medium">Passes réussies</span>
-                  <span>{stats.distribution.completedPasses.away}</span>
-                </div>
-                {renderProgressBar(stats.distribution.completedPasses.home, stats.distribution.completedPasses.away)}
-              </div>
-              
-              <div>
-                <div className="flex justify-between text-sm">
-                  <span>
-                    {Math.round((stats.distribution.completedPasses.home / stats.distribution.totalPasses.home) * 100) || 0}%
-                  </span>
-                  <span className="font-medium">Précision des passes</span>
-                  <span>
-                    {Math.round((stats.distribution.completedPasses.away / stats.distribution.totalPasses.away) * 100) || 0}%
-                  </span>
-                </div>
-                {renderProgressBar(stats.distribution.completedPasses.home, stats.distribution.completedPasses.away)}
-              </div>
-            </div>
-          </div>
-          
-          {/* Statistiques de discipline */}
-          <div>
-            <h3 className="text-lg font-semibold flex items-center mb-4">
-              <Flag className="mr-2 h-5 w-5 text-madrid-blue" />
-              Discipline
-            </h3>
-            <div className="space-y-4">
-              <div>
-                <div className="flex justify-between text-sm">
-                  <span>{stats.discipline.fouls.home}</span>
-                  <span className="font-medium">Fautes</span>
-                  <span>{stats.discipline.fouls.away}</span>
-                </div>
-                {renderProgressBar(stats.discipline.fouls.home, stats.discipline.fouls.away)}
-              </div>
-              
-              <div>
-                <div className="flex justify-between text-sm">
-                  <span>{stats.discipline.yellowCards.home}</span>
-                  <span className="font-medium">Cartons jaunes</span>
-                  <span>{stats.discipline.yellowCards.away}</span>
-                </div>
-                {renderProgressBar(stats.discipline.yellowCards.home, stats.discipline.yellowCards.away)}
-              </div>
-              
-              <div>
-                <div className="flex justify-between text-sm">
-                  <span>{stats.discipline.redCards.home}</span>
-                  <span className="font-medium">Cartons rouges</span>
-                  <span>{stats.discipline.redCards.away}</span>
-                </div>
-                {renderProgressBar(stats.discipline.redCards.home, stats.discipline.redCards.away)}
-              </div>
-            </div>
-          </div>
+    <section className="mx-auto max-w-xl divide-y divide-border">
+      <div className="pb-3">
+        <div className="mb-4 flex justify-between gap-3 text-xs font-semibold text-muted-foreground"><span>{homeTeam}</span><span className="text-right">{awayTeam}</span></div>
+        <h3 className="mb-4 text-center text-sm">Meilleures statistiques</h3>
+        <p className="mb-3 text-center text-xs font-semibold">Possession de balle</p>
+        <div className="mb-3 flex h-9 overflow-hidden rounded-full border border-border text-xs font-bold tabular-nums" aria-label={`Possession : ${homeTeam} ${homePossession} %, ${awayTeam} ${awayPossession} %`}>
+          <span className={`team-stat-fill match-team-${teamColorToken(homeTeam)} flex min-w-12 items-center px-3`} style={{ flexGrow: totalPossession ? homePossession : 1, flexBasis: 0 }}>{homePossession} %</span>
+          <span className={`team-stat-fill match-team-${teamColorToken(awayTeam)} flex min-w-12 items-center justify-end border-l-2 border-background px-3`} style={{ flexGrow: totalPossession ? awayPossession : 1, flexBasis: 0 }}>{awayPossession} %</span>
         </div>
-      </CardContent>
-    </Card>
+        {row('Nombre de tirs', stats.attack.totalShots.home, stats.attack.totalShots.away)}
+        {row('Tirs cadrés', stats.attack.shotsOnTarget.home, stats.attack.shotsOnTarget.away)}
+        {row('Tirs non cadrés', stats.attack.shotsOffTarget.home, stats.attack.shotsOffTarget.away)}
+      </div>
+      <div className="py-3"><h3 className="mb-2 text-center text-sm">Défense</h3>
+        {row('Arrêts du gardien', stats.defense.saves.home, stats.defense.saves.away)}
+        {row('Tacles', stats.defense.tackles.home, stats.defense.tackles.away)}
+      </div>
+      <div className="py-3"><h3 className="mb-2 text-center text-sm">Distribution</h3>
+        {row('Total des passes', stats.distribution.totalPasses.home, stats.distribution.totalPasses.away)}
+        {row('Passes réussies', stats.distribution.completedPasses.home, stats.distribution.completedPasses.away)}
+        {row('Précision des passes', Math.round(stats.distribution.completedPasses.home / stats.distribution.totalPasses.home * 100) || 0, Math.round(stats.distribution.completedPasses.away / stats.distribution.totalPasses.away * 100) || 0, '%')}
+      </div>
+      <div className="py-3"><h3 className="mb-2 text-center text-sm">Discipline</h3>
+        {row('Fautes', stats.discipline.fouls.home, stats.discipline.fouls.away)}
+        {row('Cartons jaunes', stats.discipline.yellowCards.home, stats.discipline.yellowCards.away)}
+        {row('Cartons rouges', stats.discipline.redCards.home, stats.discipline.redCards.away)}
+      </div>
+    </section>
   );
 };

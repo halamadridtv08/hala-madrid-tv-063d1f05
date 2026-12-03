@@ -9,13 +9,13 @@ interface StatsStandingsProps {
 export const StatsStandings = ({ standings }: StatsStandingsProps) => {
   return (
     <Card className="transform transition-all hover:shadow-lg">
-      <CardHeader>
-        <CardTitle>Classement</CardTitle>
+      <CardHeader className="p-3 sm:p-4">
+        <CardTitle className="text-sm sm:text-base">Classement</CardTitle>
       </CardHeader>
-      <CardContent>
+      <CardContent className="p-3 pt-0 sm:p-4 sm:pt-0">
         {standings && standings.length > 0 ? (
           <div className="overflow-x-auto">
-            <Table>
+            <Table className="compact-football-table">
               <TableHeader>
                 <TableRow>
                   <TableHead>Pos</TableHead>

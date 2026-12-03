@@ -21,13 +21,13 @@ export const StatsPerformance = ({ teamPerformance }: StatsPerformanceProps) => 
 
   return (
     <Card className="transform transition-all hover:shadow-lg">
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
+      <CardHeader className="p-3 sm:p-4">
+        <CardTitle className="flex items-center gap-2 text-sm sm:text-base">
           <ChartPie className="h-5 w-5 text-madrid-gold" />
           Performance de l'Équipe
         </CardTitle>
       </CardHeader>
-      <CardContent>
+      <CardContent className="p-3 pt-0 sm:p-4 sm:pt-0">
         {teamPerformance && teamPerformance.length > 0 && totalMatches > 0 ? (
           <ChartContainer
             config={{
@@ -35,7 +35,7 @@ export const StatsPerformance = ({ teamPerformance }: StatsPerformanceProps) => 
               Nuls: { color: "#FEBE10" },
               Défaites: { color: "#D5D5D5" }
             }}
-            className="h-72"
+            className="h-48 w-full aspect-auto sm:h-56"
           >
             <PieChart>
               <Pie
@@ -43,11 +43,11 @@ export const StatsPerformance = ({ teamPerformance }: StatsPerformanceProps) => 
                 cx="50%"
                 cy="50%"
                 labelLine={false}
-                outerRadius={80}
+                outerRadius={60}
                 fill="#8884d8"
                 dataKey="value"
                 nameKey="name"
-                label={({ name, percent }) => `${name}: ${(percent * 100).toFixed(0)}%`}
+                label={({ percent }) => `${(percent * 100).toFixed(0)}%`}
               >
                 {teamPerformance.map((entry, index) => (
                   <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
@@ -58,7 +58,7 @@ export const StatsPerformance = ({ teamPerformance }: StatsPerformanceProps) => 
             </PieChart>
           </ChartContainer>
         ) : (
-          <div className="flex justify-center items-center h-72">
+          <div className="flex justify-center items-center h-20">
             <p className="text-muted-foreground">Aucune donnée disponible pour cette compétition</p>
           </div>
         )}

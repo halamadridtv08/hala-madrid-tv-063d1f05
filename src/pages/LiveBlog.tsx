@@ -1,3 +1,4 @@
+import { FootballIconCredits } from '@/components/matches/FootballIcon';
 import { playerPortrait } from '@/lib/matchPresentation';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useEffect, useMemo, useState } from 'react';
@@ -296,7 +297,8 @@ const LiveBlog = () => {
           <Skeleton className="h-20 w-full mb-4" />
           <Skeleton className="h-20 w-full mb-4" />
         </div>
-        <Footer />
+        <FootballIconCredits />
+      <Footer />
       </div>
     );
   }
@@ -312,7 +314,8 @@ const LiveBlog = () => {
             {t.back}
           </Button>
         </div>
-        <Footer />
+        <FootballIconCredits />
+      <Footer />
       </div>
     );
   }
@@ -564,6 +567,7 @@ const LiveBlog = () => {
         </div>
       </div>
 
+      <FootballIconCredits />
       <Footer />
     </div>
   );

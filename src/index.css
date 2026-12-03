@@ -123,19 +123,6 @@
   .compact-football-table td { padding: .5rem; font-size: .8125rem; }
   .football-icon { font-family: football-uicons; line-height: 1; }
   .football-card { display: block; width: .6rem; height: .85rem; border-radius: 2px; }
-  .football-card-yellow { background: hsl(var(--football-yellow)); }
-  .football-card-red { background: hsl(var(--football-red)); }
-  .football-card-second_yellow { background: hsl(var(--football-yellow)); box-shadow: 3px 3px 0 hsl(var(--football-red)); }
-  .match-team-madrid { --team-color: var(--team-madrid); --team-ink: var(--team-madrid-ink); }
-  .match-team-blue { --team-color: var(--team-blue); }
-  .match-team-navy { --team-color: var(--team-navy); }
-  .match-team-red { --team-color: var(--team-red); }
-  .match-team-green { --team-color: var(--team-green); }
-  .match-team-yellow { --team-color: var(--team-yellow); --team-ink: var(--team-madrid-ink); }
-  .match-team-orange { --team-color: var(--team-orange); }
-  .match-team-sky { --team-color: var(--team-sky); }
-  .match-team-violet { --team-color: var(--team-violet); }
-  .match-team-neutral { --team-color: var(--team-neutral); }
   .team-stat-fill { background: hsl(var(--team-color)); color: hsl(var(--team-ink, var(--pitch-foreground))); }
   .match-pitch { background: hsl(var(--pitch)); color: hsl(var(--pitch-foreground)); }
   .match-pitch-line { border-color: hsl(var(--pitch-line)); }
@@ -388,4 +375,19 @@
   }
 }
 
-@font-face { font-family: football-uicons; src: url("/__l5e/assets-v1/458ae4bc-5790-4473-933d-820e51393f83/football-uicons.woff2") format("woff2"); font-display: block; }
+@font-face { font-family: football-uicons; src: url("/__l5e/assets-v1/5595c85d-ef67-44bf-9d79-dedd9b584817/football-uicons-verified.woff") format("woff"); font-display: block; }
+
+/* Runtime-selected team and incident identities must not be purged by Tailwind. */
+  .football-card-yellow { background: hsl(var(--football-yellow)); }
+  .football-card-red { background: hsl(var(--football-red)); }
+  .football-card-second_yellow { background: hsl(var(--football-yellow)); box-shadow: 3px 3px 0 hsl(var(--football-red)); }
+  .match-team-madrid { --team-color: var(--team-madrid); --team-ink: var(--team-madrid-ink); }
+  .match-team-blue { --team-color: var(--team-blue); }
+  .match-team-navy { --team-color: var(--team-navy); }
+  .match-team-red { --team-color: var(--team-red); }
+  .match-team-green { --team-color: var(--team-green); }
+  .match-team-yellow { --team-color: var(--team-yellow); --team-ink: var(--team-madrid-ink); }
+  .match-team-orange { --team-color: var(--team-orange); }
+  .match-team-sky { --team-color: var(--team-sky); }
+  .match-team-violet { --team-color: var(--team-violet); }
+  .match-team-neutral { --team-color: var(--team-neutral); }

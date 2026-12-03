@@ -11,3 +11,5 @@
 - Live-blog reaction totals are public, but personal reaction highlights stay in the visitor's local storage so a caller-selected identifier cannot reveal another visitor's activity.
 - Automated match sync accepts the configured cron secret or the existing verified scheduler token; the cron job loads the token from its existing encrypted store rather than placing credentials in source.
 - Login-history access binds 2FA verification to the validated auth session identifier via a non-exposed private-schema helper; a different password-only session must not reuse an earlier verification.
+
+- Match presentation shares portrait selection and club identity through `matchPresentation`; incident glyphs use the shared Flaticon component, so live-blog entry points stay consistent.

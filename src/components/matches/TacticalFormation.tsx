@@ -1,6 +1,5 @@
 import { FootballIcon, FootballIconCredits } from './FootballIcon';
 import { useIsMobile } from '@/hooks/use-mobile';
-import { teamColorToken } from '@/lib/matchPresentation';
 import React, { useState, useEffect, useMemo } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -102,7 +101,7 @@ export const TacticalFormation = ({
 
       const { data: players } = await supabase
         .from('players')
-        .select('id, formation_image_url');
+        .select('id, formation_image_url, profile_image_url');
 
       const { data: opposingPlayers } = await supabase
         .from('opposing_players')
@@ -110,8 +109,8 @@ export const TacticalFormation = ({
 
       const playerPhotos: { [key: string]: string } = {};
       players?.forEach(p => {
-        if (p.formation_image_url) {
-          playerPhotos[p.id] = p.formation_image_url;
+        if (p.formation_image_url || p.profile_image_url) {
+          playerPhotos[p.id] = p.formation_image_url || p.profile_image_url || "";
         }
       });
 
@@ -308,14 +307,14 @@ export const TacticalFormation = ({
     const shortName = player.player_name.split(' ').pop() || player.player_name;
     return (
       <div className="absolute z-10 -translate-x-1/2 -translate-y-1/2" style={{ left: `${x}%`, top: `${y}%` }}>
-        <div className="relative mx-auto w-9 sm:w-11">
-          {player.player_image_url ? <img src={player.player_image_url} alt={player.player_name} loading="lazy" className="h-9 w-9 rounded-full bg-muted object-cover sm:h-11 sm:w-11" /> : <div className="flex h-9 w-9 items-center justify-center rounded-full bg-muted text-xs text-muted-foreground sm:h-11 sm:w-11">{player.jersey_number}</div>}
+        <div className="relative mx-auto w-8 sm:w-9">
+          {player.player_image_url ? <img src={player.player_image_url} alt={player.player_name} loading="lazy" className="h-8 w-8 rounded-full bg-muted object-cover sm:h-9 sm:w-9" /> : <div className="flex h-8 w-8 items-center justify-center rounded-full bg-muted text-xs text-muted-foreground sm:h-9 sm:w-9">{player.jersey_number}</div>}
           <div className="absolute -right-3 -top-2"><Rating player={player} /></div>
           {sub && <span title={`${out ? 'Sortie' : 'Entrée'} ${sub.minute}′`} className={`absolute -left-3 -top-5 flex flex-col items-center text-[9px] font-bold ${out ? 'football-out' : 'football-in'}`}><span className="text-[10px]">{sub.minute}′</span><FootballIcon type={out ? 'out' : 'in'} className="rounded-full bg-pitch text-sm" /></span>}
           <div className="absolute -left-2 bottom-0 flex flex-col gap-1">{cards.map((card, i) => <FootballIcon key={i} type={card.type === 'red' ? 'red' : card.type === 'second_yellow' ? 'second_yellow' : 'yellow'} className="h-3 w-3" />)}</div>
           <div className="absolute -bottom-1 -right-2 flex flex-col gap-0.5">{goals.map((g, i) => <FootballIcon key={`g${i}`} type="goal" className="rounded-full bg-pitch text-xs" />)}{assists.map((a, i) => <FootballIcon key={`a${i}`} type="assist" className="rounded-full bg-pitch text-xs" />)}</div>
         </div>
-        <p title={player.player_name} className="mt-1 max-w-[76px] text-center text-[10px] font-semibold leading-tight sm:max-w-[100px] sm:text-xs"><span className="opacity-60">{player.jersey_number} </span>{shortName}</p>
+        <p title={player.player_name} className="mt-1 max-w-[64px] text-center text-[10px] font-semibold leading-tight sm:max-w-[56px] sm:text-[10px]"><span className="opacity-60">{player.jersey_number} </span>{shortName}</p>
       </div>
     );
   };
@@ -337,7 +336,7 @@ export const TacticalFormation = ({
         <div><span>Real Madrid</span><span className="ml-2 text-muted-foreground">{realMadridFormation?.formation}</span></div>
         <div className="text-right"><span>{getOpposingTeamName()}</span><span className="ml-2 text-muted-foreground">{opposingFormation?.formation}</span></div>
       </div>
-      <div className="match-pitch relative w-full overflow-hidden rounded-md aspect-[9/19] md:aspect-[16/10]">
+      <div className="match-pitch relative w-full overflow-hidden rounded-md aspect-[9/21] md:aspect-[16/10]">
         <svg aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 h-full w-full" fill="none" stroke="hsl(var(--pitch-line))" strokeWidth=".5">
           <rect x="1" y="1" width="98" height="98" rx="1" />
           {isMobile ? <><path d="M0 50H100 M30 0V15H70V0 M40 0V7H60V0 M30 100V85H70V100 M40 100V93H60V100" /><ellipse cx="50" cy="50" rx="12" ry="6" /></> : <><path d="M50 0V100 M0 25H15V75H0 M0 38H6V62H0 M100 25H85V75H100 M100 38H94V62H100" /><ellipse cx="50" cy="50" rx="8" ry="13" /></>}
