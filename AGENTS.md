@@ -12,4 +12,5 @@
 - Automated match sync accepts the configured cron secret or the existing verified scheduler token; the cron job loads the token from its existing encrypted store rather than placing credentials in source.
 - Login-history access binds 2FA verification to the validated auth session identifier via a non-exposed private-schema helper; a different password-only session must not reuse an earlier verification.
 
-- Match presentation shares portrait selection and club identity through `matchPresentation`; incident glyphs use the shared Flaticon component, so live-blog entry points stay consistent.
+- Match presentation shares portrait selection and club identity through `matchPresentation`; all incident icons use `FootballIcon` with uploaded asset pointers, so formations and live-blog entry points stay consistent.
+- Formation portraits share `PlayerMatchPortrait` for badge placement and live-centre formations delegate to `TacticalFormation`; captain badges require explicit match data rather than guessed player identities.

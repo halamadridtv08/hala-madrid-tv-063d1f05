@@ -33,6 +33,7 @@
 - Deux comptes Apify : bascule automatique possible
 
 ## Présentation des matchs — références FotMob
+- [x] Appliquer les quatre icônes fournies, les badges autour des portraits, les notes et le capitaine ; vérifier téléphone et ordinateur (Alavés réel et cas visuels contrôlés ; capitaine affiché seulement si renseigné dans le match).
 - [x] Compacter résumé, compositions, événements et classements sur mobile et ordinateur.
 - [x] Utiliser des icônes Flaticon cohérentes, avec attribution, et les portraits dans les événements.
 - [x] Afficher les statistiques blanc Real Madrid / couleur adverse, à domicile comme à l'extérieur.

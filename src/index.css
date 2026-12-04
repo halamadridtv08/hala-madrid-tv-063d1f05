@@ -55,6 +55,9 @@
     --football-green: 150 65% 48%;
     --football-orange: 28 100% 62%;
     --football-star: 198 100% 50%;
+    --football-badge: 0 0% 12%;
+    --football-badge-border: 0 0% 48%;
+    --football-icon-ink: 0 0% 100%;
   }
 
   .dark {
@@ -122,6 +125,13 @@
   .compact-football-table th { height: 2rem; padding: .375rem .5rem; font-size: .75rem; }
   .compact-football-table td { padding: .5rem; font-size: .8125rem; }
   .football-icon { font-family: football-uicons; line-height: 1; }
+  .football-supplied-icon { width: 1em; height: 1em; object-fit: contain; }
+  .football-monochrome-icon { filter: invert(1); }
+  .football-icon:has(.football-monochrome-icon) { background: hsl(var(--football-badge)); color: hsl(var(--football-icon-ink)); border-radius: 50%; }
+  .player-action-badge { width: 17px; height: 17px; border: 1px solid hsl(var(--football-badge-border)); background: hsl(var(--football-badge)); color: hsl(var(--football-icon-ink)); border-radius: 50%; }
+  .player-action-badge .football-supplied-icon { width: 11px; height: 11px; }
+  .player-captain { display: inline-flex; align-items: center; justify-content: center; width: 12px; height: 12px; border-radius: 50%; background: hsl(var(--pitch-foreground)); color: hsl(var(--team-madrid-ink)); font-size: 8px; font-weight: 800; }
+  .player-card-badge { display: inline-flex; align-items: center; justify-content: center; width: 17px; height: 19px; border-radius: 50%; background: hsl(var(--football-badge)); }
   .football-card { display: block; width: .6rem; height: .85rem; border-radius: 2px; }
   .team-stat-fill { background: hsl(var(--team-color)); color: hsl(var(--team-ink, var(--pitch-foreground))); }
   .match-pitch { background: hsl(var(--pitch)); color: hsl(var(--pitch-foreground)); }
@@ -380,7 +390,8 @@
 /* Runtime-selected team and incident identities must not be purged by Tailwind. */
   .football-card-yellow { background: hsl(var(--football-yellow)); }
   .football-card-red { background: hsl(var(--football-red)); }
-  .football-card-second_yellow { background: hsl(var(--football-yellow)); box-shadow: 3px 3px 0 hsl(var(--football-red)); }
+  .football-card-second_yellow { position: relative; background: hsl(var(--football-yellow)); transform: translate(-2px, -1px); }
+  .football-card-second_yellow::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: hsl(var(--football-red)); transform: translate(3px, 2px); }
   .match-team-madrid { --team-color: var(--team-madrid); --team-ink: var(--team-madrid-ink); }
   .match-team-blue { --team-color: var(--team-blue); }
   .match-team-navy { --team-color: var(--team-navy); }
