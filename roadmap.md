@@ -38,3 +38,11 @@
 - [x] Utiliser des icônes Flaticon cohérentes, avec attribution, et les portraits dans les événements.
 - [x] Afficher les statistiques blanc Real Madrid / couleur adverse, à domicile comme à l'extérieur.
 - [x] Vérifier les écrans publics sur téléphone et ordinateur : match Alavés, portrait Bellingham, couleurs et navigation ; 2 tests réussis. Classement LaLiga non vérifiable en données réelles : source actuellement indisponible.
+
+## Corrections matchs et analytique — 4 décembre
+- [ ] Réparer les icônes fournies sur les compositions, événements et live blogs.
+- [ ] Compacter les cartes de matchs ; séparer les buteurs domicile/extérieur.
+- [ ] Retirer les numéros de maillot des live blogs.
+- [ ] Corriger le plafond de lecture à 1 000 et les calculs audience/engagement/contenu.
+- [ ] Ajouter une vraie carte et le détail de chaque article (vues, visiteurs, clics).
+- [ ] Tester les règles de calcul et les écrans téléphone/ordinateur.

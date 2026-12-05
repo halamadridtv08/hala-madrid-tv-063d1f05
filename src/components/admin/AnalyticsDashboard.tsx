@@ -1,3 +1,5 @@
+import { fetchAllRows, articleKeyFromPath, sessionSegments } from '@/lib/analyticsMetrics';
+import ArticleAnalyticsTable, { ArticleAnalyticsRow } from './analytics/ArticleAnalyticsTable';
 import React, { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -38,6 +40,7 @@ import TopReferrersTable from './analytics/TopReferrersTable';
 import EngagementMetrics from './analytics/EngagementMetrics';
 
 interface AnalyticsData {
+  articleAnalytics: ArticleAnalyticsRow[];
   totalPageViews: number;
   previousPageViews: number;
   uniqueVisitors: number;
@@ -78,6 +81,7 @@ const AnalyticsDashboard = () => {
   const [period, setPeriod] = useState('7d');
   const [activeTab, setActiveTab] = useState('overview');
   const [data, setData] = useState<AnalyticsData>({
+    articleAnalytics: [],
     totalPageViews: 0,
     previousPageViews: 0,
     uniqueVisitors: 0,
@@ -148,6 +152,8 @@ const AnalyticsDashboard = () => {
 
   useEffect(() => {
     fetchAnalytics();
+    const timer = window.setInterval(() => { if (document.visibilityState === 'visible') fetchAnalytics(); }, 60000);
+    return () => window.clearInterval(timer);
   }, [period]);
 
   const fetchAnalytics = async () => {
@@ -155,46 +161,27 @@ const AnalyticsDashboard = () => {
     const { periodStart, previousStart, previousEnd, now } = getPeriodDates();
 
     try {
-      // Fetch current period page views
-      const { data: currentViews, error: currentError } = await supabase
-        .from('page_views')
-        .select('*')
-        .gte('created_at', periodStart.toISOString());
-
-      if (currentError) throw currentError;
-
-      // Fetch previous period page views for comparison
-      const { data: previousViews } = await supabase
-        .from('page_views')
-        .select('*')
-        .gte('created_at', previousStart.toISOString())
-        .lt('created_at', previousEnd.toISOString());
-
-      const pageViews = currentViews || [];
-      const prevPageViews = previousViews || [];
+      const [pageViews, prevPageViews] = await Promise.all([
+        fetchAllRows((from, to) => supabase.from('page_views').select('*').gte('created_at', periodStart.toISOString()).lt('created_at', now.toISOString()).order('created_at').order('id').range(from, to)),
+        fetchAllRows((from, to) => supabase.from('page_views').select('*').gte('created_at', previousStart.toISOString()).lt('created_at', previousEnd.toISOString()).order('created_at').order('id').range(from, to)),
+      ]);
 
       // Calculate metrics
       const totalPageViews = pageViews.length;
       const previousPageViews = prevPageViews.length;
-      const uniqueVisitors = new Set(pageViews.map(pv => pv.visitor_id)).size;
-      const previousVisitors = new Set(prevPageViews.map(pv => pv.visitor_id)).size;
+      const uniqueVisitors = new Set(pageViews.map(pv => pv.visitor_id).filter(Boolean)).size;
+      const previousVisitors = new Set(prevPageViews.map(pv => pv.visitor_id).filter(Boolean)).size;
       
-      // Sessions count
-      const currentSessions = new Set(pageViews.map(pv => pv.session_id)).size;
-      const previousSessions = new Set(prevPageViews.map(pv => pv.session_id)).size;
-
-      // Bounce rate (sessions with only 1 page view)
-      const sessionPageCounts: Record<string, number> = {};
-      pageViews.forEach(pv => {
-        if (pv.session_id) {
-          sessionPageCounts[pv.session_id] = (sessionPageCounts[pv.session_id] || 0) + 1;
-        }
-      });
-      const singlePageSessions = Object.values(sessionPageCounts).filter(count => count === 1).length;
-      const bounceRate = currentSessions > 0 ? (singlePageSessions / currentSessions) * 100 : 0;
-
-      // Pages per session
-      const pagesPerSession = currentSessions > 0 ? totalPageViews / currentSessions : 0;
+      const countSessions = (views: typeof pageViews) => {
+        const groups: Record<string, { ts: number }[]> = {};
+        views.forEach(pv => { const key = pv.session_id || pv.visitor_id || pv.id; (groups[key] ||= []).push({ ts: new Date(pv.created_at).getTime() }); });
+        return Object.values(groups).flatMap(group => sessionSegments(group));
+      };
+      const sessions = countSessions(pageViews);
+      const currentSessions = sessions.length;
+      const previousSessions = countSessions(prevPageViews).length;
+      const bounceRate = currentSessions ? sessions.filter(group => group.length === 1).length / currentSessions * 100 : 0;
+      const pagesPerSession = currentSessions ? totalPageViews / currentSessions : 0;
 
       // Sessions grouped: compute duration and entry/exit pages
       const sessionEvents: Record<string, Array<{ path: string; ts: number }>> = {};
@@ -209,7 +196,7 @@ const AnalyticsDashboard = () => {
       let durationSessions = 0;
       const entryCounts: Record<string, number> = {};
       const exitCounts: Record<string, number> = {};
-      Object.values(sessionEvents).forEach(events => {
+      Object.values(sessionEvents).flatMap(events => sessionSegments(events)).forEach(events => {
         events.sort((a, b) => a.ts - b.ts);
         entryCounts[events[0].path] = (entryCounts[events[0].path] || 0) + 1;
         exitCounts[events[events.length - 1].path] =
@@ -235,13 +222,13 @@ const AnalyticsDashboard = () => {
       );
       let returningVisitors = 0;
       if (currentVisitorIds.length > 0) {
-        const { data: priorSeen } = await supabase
-          .from('page_views')
-          .select('visitor_id')
-          .in('visitor_id', currentVisitorIds)
-          .lt('created_at', periodStart.toISOString())
-          .limit(10000);
-        returningVisitors = new Set((priorSeen || []).map(r => r.visitor_id)).size;
+        // Fetch historical visitors in bounded batches; never truncate at the API row cap.
+        const priorVisitors = new Set<string>();
+        for (let index = 0; index < currentVisitorIds.length; index += 100) {
+          const priorSeen = await fetchAllRows((from, to) => supabase.from('page_views').select('id, visitor_id').in('visitor_id', currentVisitorIds.slice(index, index + 100)).lt('created_at', periodStart.toISOString()).order('id').range(from, to));
+          priorSeen.forEach(row => { if (row.visitor_id) priorVisitors.add(row.visitor_id); });
+        }
+        returningVisitors = priorVisitors.size;
       }
       const newVisitors = Math.max(0, uniqueVisitors - returningVisitors);
       const loggedInVisitors = new Set(
@@ -317,9 +304,11 @@ const AnalyticsDashboard = () => {
 
       // Country stats
       const countryCounts: Record<string, number> = {};
-      pageViews.forEach(pv => {
-        const country = pv.country || 'unknown';
-        countryCounts[country] = (countryCounts[country] || 0) + 1;
+      const visitorCountries = new Map<string, string>();
+      [...pageViews].sort((a, b) => a.created_at.localeCompare(b.created_at)).forEach(pv => { if (pv.visitor_id) visitorCountries.set(pv.visitor_id, pv.country || 'unknown'); });
+      visitorCountries.forEach(country => {
+        const countryCode = country || 'unknown';
+        countryCounts[countryCode] = (countryCounts[countryCode] || 0) + 1;
       });
       
       const countryMapping: Record<string, { name: string; code: string }> = {
@@ -474,55 +463,22 @@ const AnalyticsDashboard = () => {
         .select('*', { count: 'exact', head: true })
         .eq('is_published', true);
 
-      // Get article views in the period from article_view_history
-      const { data: articleViewsInPeriod } = await supabase
-        .from('article_view_history')
-        .select('article_id')
-        .gte('created_at', periodStart.toISOString());
-
-      // Count views per article in the period
-      const articleViewCounts: Record<string, number> = {};
-      articleViewsInPeriod?.forEach(v => {
-        articleViewCounts[v.article_id] = (articleViewCounts[v.article_id] || 0) + 1;
-      });
-
-      // Get top article IDs sorted by period views
-      const topArticleIds = Object.entries(articleViewCounts)
-        .sort((a, b) => b[1] - a[1])
-        .slice(0, 10)
-        .map(([id]) => id);
-
-      // Fetch article details for top articles
-      let topArticles: Array<{ id: string; title: string; category: string; view_count: number; period_views: number }> = [];
-      
-      if (topArticleIds.length > 0) {
-        const { data: topArticlesData } = await supabase
-          .from('articles')
-          .select('id, title, category, view_count')
-          .in('id', topArticleIds);
-
-        topArticles = (topArticlesData || []).map(a => ({
-          ...a,
-          view_count: a.view_count || 0,
-          period_views: articleViewCounts[a.id] || 0
-        })).sort((a, b) => b.period_views - a.period_views);
-      } else {
-        // Fallback: if no views in period, show top articles by all-time views
-        const { data: fallbackArticles } = await supabase
-          .from('articles')
-          .select('id, title, category, view_count')
-          .eq('is_published', true)
-          .order('view_count', { ascending: false, nullsFirst: false })
-          .limit(10);
-        
-        topArticles = (fallbackArticles || []).map(a => ({
-          ...a,
-          view_count: a.view_count || 0,
-          period_views: 0
-        }));
-      }
+      const [articles, clicks] = await Promise.all([
+        fetchAllRows((from, to) => supabase.from('articles').select('id, slug, title, category, view_count').eq('is_published', true).order('id').range(from, to)),
+        fetchAllRows((from, to) => supabase.from('article_click_events').select('id, article_id, event_type').gte('created_at', periodStart.toISOString()).lt('created_at', now.toISOString()).order('created_at').order('id').range(from, to)),
+      ]);
+      const articleAnalytics: ArticleAnalyticsRow[] = articles.map(article => {
+        const visits = pageViews.filter(view => { const key = articleKeyFromPath(view.page_path); return key === article.id || key === article.slug; });
+        const articleClicks = clicks.filter(click => click.article_id === article.id);
+        return { ...article, view_count: article.view_count || 0, period_views: visits.length,
+          visitors: new Set(visits.map(v => v.visitor_id).filter(Boolean)).size,
+          opens: articleClicks.filter(c => c.event_type === 'open').length,
+          clicks: articleClicks.filter(c => c.event_type !== 'open').length };
+      }).sort((a, b) => b.period_views - a.period_views);
+      const topArticles = articleAnalytics.slice(0, 10);
 
       setData({
+        articleAnalytics,
         totalPageViews,
         previousPageViews,
         uniqueVisitors,
@@ -587,6 +543,7 @@ const AnalyticsDashboard = () => {
       ['Durée moyenne session (s)', data.avgSessionDurationSec.toFixed(1)],
       ['Taux de rebond (%)', data.bounceRate.toFixed(2)],
     ]);
+    push('Articles', [['Article', 'Vues période', 'Visiteurs uniques', 'Clics vers article', 'Clics dans article'], ...data.articleAnalytics.map(a => [a.title, a.period_views, a.visitors, a.opens, a.clicks])]);
     push('Top pages', [
       ['Page', 'Vues', 'Visiteurs', 'Sessions'],
       ...data.topPages.map(p => [p.path, p.views, p.visitors, p.sessions]),
@@ -842,7 +799,7 @@ const AnalyticsDashboard = () => {
             <AnalyticsStatCard
               title="Vues Moyennes (période)"
               value={data.topArticles.length > 0 
-                ? Math.round(data.topArticles.reduce((sum, a) => sum + (a.period_views || a.view_count || 0), 0) / data.topArticles.length)
+                ? Math.round(data.articleAnalytics.reduce((sum, a) => sum + a.period_views, 0) / Math.max(1, data.articleAnalytics.length))
                 : 0}
               icon={<BarChart3 className="h-5 w-5" />}
               iconBgColor="bg-amber-500/10"
@@ -850,7 +807,7 @@ const AnalyticsDashboard = () => {
             />
             <AnalyticsStatCard
               title="Meilleur Article"
-              value={data.topArticles[0]?.period_views || data.topArticles[0]?.view_count || 0}
+              value={data.topArticles[0]?.period_views ?? 0}
               icon={<Eye className="h-5 w-5" />}
               iconBgColor="bg-purple-500/10"
               iconColor="text-purple-500"
@@ -860,11 +817,12 @@ const AnalyticsDashboard = () => {
           <TopContentTable 
             articles={data.topArticles.map(a => ({
               ...a,
-              view_count: a.period_views || a.view_count
+              view_count: a.period_views ?? 0
             }))} 
             title="Articles Les Plus Lus (période)"
           />
 
+          <ArticleAnalyticsTable articles={data.articleAnalytics} />
           <TopPagesTable pages={data.topPages} />
         </TabsContent>
 

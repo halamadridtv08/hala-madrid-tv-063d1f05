@@ -239,6 +239,39 @@ export type Database = {
         }
         Relationships: []
       }
+      article_click_events: {
+        Row: {
+          article_id: string
+          created_at: string
+          event_type: string
+          id: string
+          visitor_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          article_id: string
+          created_at?: string
+          event_type: string
+          id?: string
+          visitor_id: string
+        }
+        Update: {
+          article_id?: string
+          created_at?: string
+          event_type?: string
+          id?: string
+          visitor_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "article_click_events_article_id_fkey"
+            columns: ["article_id"]
+            isOneToOne: false
+            referencedRelation: "articles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       article_comment_emails: {
         Row: {
           comment_id: string
@@ -5520,6 +5553,14 @@ export type Database = {
       }
       publish_scheduled_flash_news: {
         Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      record_article_click: {
+        Args: {
+          p_article_key: string
+          p_event_type: string
+          p_visitor_id: string
+        }
         Returns: undefined
       }
       save_backup_codes: {

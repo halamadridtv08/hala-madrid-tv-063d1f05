@@ -1,0 +1,4 @@
+ALTER FUNCTION public.record_article_click(text,text,text) SECURITY INVOKER;
+GRANT INSERT ON public.article_click_events TO anon, authenticated;
+CREATE POLICY "Visitors record published article clicks" ON public.article_click_events FOR INSERT TO anon, authenticated WITH CHECK (event_type IN ('open','link','button') AND length(visitor_id) BETWEEN 1 AND 100 AND created_at BETWEEN now()-interval '1 minute' AND now()+interval '1 minute' AND EXISTS (SELECT 1 FROM public.articles a WHERE a.id = article_id AND a.is_published = true));
+CREATE INDEX article_click_events_article_idx ON public.article_click_events(article_id);

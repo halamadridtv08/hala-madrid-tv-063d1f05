@@ -1,4 +1,5 @@
 import { FootballIcon } from '@/components/matches/FootballIcon';
+import { cleanPlayerNumbers } from '@/lib/analyticsMetrics';
 import { motion } from 'framer-motion';
 import { ArrowRightCircle, ArrowLeftCircle, ArrowRightLeft } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -80,18 +81,15 @@ const PlayerRow = ({
         </div>
       )}
       {badge === 'in' && (
-        <ArrowRightCircle className="absolute -bottom-1 -right-1 h-5 w-5 rounded-full bg-background text-green-500" />
+        <FootballIcon type="in" className="absolute -bottom-1 -right-1 h-5 w-5" />
       )}
       {badge === 'out' && (
-        <ArrowLeftCircle className="absolute -bottom-1 -right-1 h-5 w-5 rounded-full bg-background text-red-500" />
+        <FootballIcon type="out" className="absolute -bottom-1 -right-1 h-5 w-5" />
       )}
     </div>
     <div className="min-w-0 flex-1">
       <p className="text-sm font-semibold text-foreground">
-        {player.jersey_number != null && (
-          <span className="mr-1 font-normal text-muted-foreground">{player.jersey_number}</span>
-        )}
-        {player.name}
+        {cleanPlayerNumbers(player.name)}
       </p>
       {player.position && (
         <p className="truncate text-xs text-muted-foreground">{player.position}</p>
@@ -152,11 +150,11 @@ export const LiveBlogEntryCard = ({
         {label && (
           <h3 className="flex items-center gap-2 min-w-0 text-sm md:text-base font-bold text-foreground">
             <CardIcon type={entry.entry_type} />
-            {(entry.title || label).replace(/[⚽🔄🟨🟥🟦📢🚩]/gu, '').trim()}
+            {cleanPlayerNumbers((entry.title || label).replace(/[⚽🔄🟨🟥🟦📢🚩]/gu, ''))}
           </h3>
         )}
         {!label && entry.title && (
-          <h3 className="min-w-0 text-sm md:text-base font-bold text-foreground">{entry.title}</h3>
+          <h3 className="min-w-0 text-sm md:text-base font-bold text-foreground">{cleanPlayerNumbers(entry.title)}</h3>
         )}
       </div>
 
@@ -186,7 +184,7 @@ export const LiveBlogEntryCard = ({
 
       {/* Texte */}
       {entry.content && (
-        <p className="text-sm leading-relaxed text-foreground/90">{entry.content}</p>
+        <p className="text-sm leading-relaxed text-foreground/90">{cleanPlayerNumbers(entry.content)}</p>
       )}
 
       {entry.card_reason && (

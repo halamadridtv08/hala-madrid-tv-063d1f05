@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Link } from "react-router-dom";
 import { Calendar, Clock, MapPin, ChevronRight, Activity, RefreshCw, Users, Goal, LayoutGrid, List } from "lucide-react";
+import { CompactMatchCard } from "@/components/matches/CompactMatchCard";
 import { MatchDetail } from "@/components/matches/MatchDetail";
 import { TeamFormation } from "@/components/matches/TeamFormation";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -197,16 +198,16 @@ const Matches = () => {
       />
       <Navbar />
       <main className="min-h-screen">
-        <div className="bg-madrid-blue py-10">
+        <div className="bg-primary py-4">
           <div className="madrid-container">
-            <h1 className="text-4xl font-bold text-white mb-4">Matchs</h1>
+            <h1 className="text-2xl font-bold text-primary-foreground">Matchs</h1>
           </div>
         </div>
 
-        <div className="madrid-container py-8">
+        <div className="madrid-container py-4">
           <div className="flex justify-between items-center mb-6">
             <div className="flex items-center gap-4">
-              <h2 className="text-2xl font-bold">Calendrier des matchs</h2>
+              <h2 className="text-lg font-bold">Calendrier des matchs</h2>
               {loading && <RefreshCw className="h-5 w-5 animate-spin text-madrid-blue" />}
             </div>
             
@@ -252,70 +253,8 @@ const Matches = () => {
                 </div> : filteredUpcomingMatches.length === 0 ? <div className="text-center py-12 text-gray-500">
                   <Calendar className="h-12 w-12 mx-auto mb-4 opacity-50" />
                   <p>Aucun match programmé pour le moment</p>
-                </div> : <div className="grid gap-6">
-                  {filteredUpcomingMatches.map(match => <Card key={match.id} className="overflow-hidden hover:shadow-lg transition-shadow cursor-pointer" onClick={() => handleOpenMatchDetail(match)}>
-                    <CardContent className="p-0">
-                      <div className="bg-gradient-to-r from-madrid-blue to-blue-800 p-4">
-                        <div className="flex justify-between items-center text-white">
-                          <Badge className={`${getCompetitionColor(match.competition)} text-white`}>
-                            {match.competition}
-                          </Badge>
-                          <span>{match.round}</span>
-                        </div>
-                      </div>
-                      
-                      <div className="p-6 md:p-8">
-                        <div className="flex flex-col md:flex-row justify-between items-center space-y-8 md:space-y-0">
-                          <div className="flex flex-col items-center">
-                            <img src={match.homeTeam.logo} alt={match.homeTeam.name} className="w-16 h-16 object-contain" width="64" height="64" loading="lazy" />
-                            <h3 className="text-lg font-bold mt-2">{match.homeTeam.name}</h3>
-                          </div>
-                          
-                          <div className="text-center">
-                            <div className="text-3xl font-bold text-madrid-gold">VS</div>
-                            <div className="flex items-center justify-center mt-4 space-x-2">
-                              <Calendar className="h-5 w-5 text-gray-500" />
-                              <span>{formatMatchDate(match.date)}</span>
-                            </div>
-                            <div className="flex items-center justify-center mt-2 space-x-2">
-                              <Clock className="h-5 w-5 text-gray-500" />
-                              <span>{formatMatchTime(match.date)}</span>
-                            </div>
-                            <div className="flex items-center justify-center mt-2 space-x-2">
-                              <MapPin className="h-5 w-5 text-gray-500" />
-                              <span className="text-gray-600 dark:text-gray-300">
-                                {match.venue}
-                              </span>
-                            </div>
-                          </div>
-                          
-                          <div className="flex flex-col items-center">
-                            <img src={match.awayTeam.logo} alt={match.awayTeam.name} className="w-16 h-16 object-contain" width="64" height="64" loading="lazy" />
-                            <h3 className="text-lg font-bold mt-2">{match.awayTeam.name}</h3>
-                          </div>
-                        </div>
-                        
-                        <div className="mt-8 flex flex-col md:flex-row gap-4 justify-between items-center">
-                          {match.tickets}
-                          <div className="flex gap-2">
-                            <Button variant="outline" onClick={e => {
-                          e.stopPropagation();
-                          handleOpenFormations(match);
-                        }}>
-                              <Users className="h-4 w-4 mr-2" />
-                              Compositions
-                            </Button>
-                            <Button variant="outline" onClick={e => {
-                          e.stopPropagation();
-                          handleOpenMatchDetail(match);
-                        }}>
-                              Voir détails <ChevronRight className="ml-1 h-4 w-4" />
-                            </Button>
-                          </div>
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>)}
+                </div> : <div className={viewMode === 'grid' ? 'grid gap-3 lg:grid-cols-2' : 'grid gap-3'}>
+                  {filteredUpcomingMatches.map(match => <CompactMatchCard key={match.id} match={match} onDetails={() => handleOpenMatchDetail(match)} onFormation={() => handleOpenFormations(match)} />)}
                 </div>}
             </TabsContent>
             
@@ -325,137 +264,8 @@ const Matches = () => {
                 </div> : filteredPastMatches.length === 0 ? <div className="text-center py-12 text-gray-500">
                   <Activity className="h-12 w-12 mx-auto mb-4 opacity-50" />
                   <p>Aucun match passé trouvé</p>
-                </div> : <div className={viewMode === 'grid' ? 'grid gap-6' : 'flex flex-col gap-4'}>
-                  {filteredPastMatches.map(match => <Card key={match.id} className={`overflow-hidden ${viewMode === 'list' ? 'hover:shadow-md' : ''}`}>
-                    <CardContent className="p-0">
-                      <div className="bg-gradient-to-r from-madrid-blue to-blue-800 p-4">
-                        <div className="flex justify-between items-center text-white">
-                          <Badge className={`${getCompetitionColor(match.competition)} text-white`}>
-                            {match.competition}
-                          </Badge>
-                          <span>{match.round}</span>
-                        </div>
-                      </div>
-                      
-                      <div className={viewMode === 'list' ? 'p-4' : 'p-6 md:p-8'}>
-                        <div className={`flex ${viewMode === 'list' ? 'flex-row' : 'flex-col md:flex-row'} justify-between items-center ${viewMode === 'list' ? 'gap-4' : 'space-y-8 md:space-y-0'}`}>
-                          <div className={`flex ${viewMode === 'list' ? 'flex-row' : 'flex-col'} items-center ${viewMode === 'list' ? 'gap-3' : ''}`}>
-                            <div className="relative">
-                              <img src={match.homeTeam.logo} alt={match.homeTeam.name} className={viewMode === 'list' ? 'w-12 h-12 object-contain' : 'w-16 h-16 object-contain'} width={viewMode === 'list' ? '48' : '64'} height={viewMode === 'list' ? '48' : '64'} loading="lazy" />
-                              {/* Badge de score pour l'équipe domicile */}
-                              {match.homeTeam.score !== null && match.homeTeam.score !== undefined && <Badge className={`absolute -top-2 -right-2 ${match.homeTeam.score > match.awayTeam.score ? 'bg-madrid-gold text-white' : 'bg-muted text-foreground'}`}>
-                                  {match.homeTeam.score}
-                                </Badge>}
-                            </div>
-                            <h3 className={`font-bold ${viewMode === 'list' ? 'text-base' : 'text-lg'} mt-2`}>{match.homeTeam.name}</h3>
-                          </div>
-                          
-                          <div className={`text-center ${viewMode === 'list' ? 'flex-1' : ''}`}>
-                            {viewMode === 'grid' && <>
-                                <div className="text-4xl font-bold mb-4">
-                                  <span className={match.homeTeam.score > match.awayTeam.score ? "text-madrid-gold" : ""}>
-                                    {match.homeTeam.score}
-                                  </span>
-                                  <span className="mx-2">-</span>
-                                  <span className={match.awayTeam.score > match.homeTeam.score ? "text-madrid-gold" : ""}>
-                                    {match.awayTeam.score}
-                                  </span>
-                                </div>
-                                <div className="text-sm text-gray-500 mb-2">
-                                  {formatMatchDate(match.date)}
-                                </div>
-                                <div className="text-sm text-gray-500 mb-2">
-                                  {match.venue}
-                                </div>
-                              </>}
-                            
-                            {viewMode === 'list' && <div className="text-sm text-gray-500">
-                                <div className="mb-1">{formatMatchDate(match.date)}</div>
-                                <div>{match.venue}</div>
-                              </div>}
-                            
-                            {viewMode === 'grid' && <div className="mt-4">
-                                <h4 className="font-semibold mb-3 flex items-center justify-center gap-2">
-                                  <Goal className="h-4 w-4" />
-                                  Buteurs:
-                                </h4>
-                                {match.scorers && Array.isArray(match.scorers) && match.scorers.length > 0 ? <div className="space-y-3">
-                                    {/* Grouper par équipe */}
-                                    {(() => {
-                              const realMadridGoals = match.scorers.filter((s: any) => s.team?.toLowerCase().includes('real_madrid') || s.team?.toLowerCase().includes('real madrid'));
-                              const otherGoals = match.scorers.filter((s: any) => !s.team?.toLowerCase().includes('real_madrid') && !s.team?.toLowerCase().includes('real madrid'));
-                              return <>
-                                          {realMadridGoals.length > 0 && <div className="space-y-1.5 animate-fade-in">
-                                              <div className="text-xs font-medium text-madrid-gold">Real Madrid</div>
-                                              <div className="flex flex-wrap gap-2 justify-center">
-                                                {realMadridGoals.map((scorer: any, idx: number) => <div key={idx} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm bg-madrid-gold/20 text-madrid-gold border border-madrid-gold/30 animate-scale-in hover-scale" style={{
-                                      animationDelay: `${idx * 100}ms`
-                                    }}>
-                                                    <Goal className="h-3.5 w-3.5" />
-                                                    <span className="font-medium">{scorer.name}</span>
-                                                    <span className="opacity-70">({scorer.minute}')</span>
-                                                    {scorer.type && <span className="text-xs opacity-60 ml-1">
-                                                        {scorer.type === 'penalty' && '⚽ P'}
-                                                        {scorer.type === 'header' && '🎯 T'}
-                                                        {scorer.type === 'left_foot' && '👈'}
-                                                        {scorer.type === 'right_foot' && '👉'}
-                                                      </span>}
-                                                  </div>)}
-                                              </div>
-                                            </div>}
-                                          
-                                          {otherGoals.length > 0 && <div className="space-y-1.5 animate-fade-in" style={{
-                                  animationDelay: `${realMadridGoals.length * 100}ms`
-                                }}>
-                                              <div className="text-xs font-medium text-muted-foreground">
-                                                {otherGoals[0]?.team?.replace(/_/g, ' ').split(' ').map((w: string) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')}
-                                              </div>
-                                              <div className="flex flex-wrap gap-2 justify-center">
-                                                {otherGoals.map((scorer: any, idx: number) => <div key={idx} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm bg-muted/50 text-foreground border border-border/30 animate-scale-in hover-scale" style={{
-                                      animationDelay: `${(realMadridGoals.length + idx) * 100}ms`
-                                    }}>
-                                                    <Goal className="h-3.5 w-3.5" />
-                                                    <span className="font-medium">{scorer.name}</span>
-                                                    <span className="opacity-70">({scorer.minute}')</span>
-                                                    {scorer.type && <span className="text-xs opacity-60 ml-1">
-                                                        {scorer.type === 'penalty' && '⚽ P'}
-                                                        {scorer.type === 'header' && '🎯 T'}
-                                                        {scorer.type === 'left_foot' && '👈'}
-                                                        {scorer.type === 'right_foot' && '👉'}
-                                                      </span>}
-                                                  </div>)}
-                                              </div>
-                                            </div>}
-                                        </>;
-                            })()}
-                                  </div> : <p className="text-sm text-muted-foreground">Aucun but marqué</p>}
-                              </div>}
-                          </div>
-                          
-                          <div className={`flex ${viewMode === 'list' ? 'flex-row' : 'flex-col'} items-center ${viewMode === 'list' ? 'gap-3' : ''}`}>
-                            <div className="relative">
-                              <img src={match.awayTeam.logo} alt={match.awayTeam.name} className={viewMode === 'list' ? 'w-12 h-12 object-contain' : 'w-16 h-16 object-contain'} width={viewMode === 'list' ? '48' : '64'} height={viewMode === 'list' ? '48' : '64'} loading="lazy" />
-                              {/* Badge de score pour l'équipe extérieure */}
-                              {match.awayTeam.score !== null && match.awayTeam.score !== undefined && <Badge className={`absolute -top-2 -right-2 ${match.awayTeam.score > match.homeTeam.score ? 'bg-madrid-gold text-white' : 'bg-muted text-foreground'}`}>
-                                  {match.awayTeam.score}
-                                </Badge>}
-                            </div>
-                            <h3 className={`font-bold ${viewMode === 'list' ? 'text-base' : 'text-lg'} mt-2`}>{match.awayTeam.name}</h3>
-                          </div>
-                        </div>
-                        
-                        <div className={`${viewMode === 'list' ? 'mt-4' : 'mt-8'} flex flex-wrap justify-center gap-4`}>
-                          <Button variant="outline" onClick={() => handleOpenMatchDetail(match)}>
-                            Voir le résumé du match
-                          </Button>
-                          <Button variant="outline" onClick={() => handleOpenFormations(match)} className="flex items-center gap-2">
-                            <Users size={16} />
-                            Compositions
-                          </Button>
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>)}
+                </div> : <div className={viewMode === 'grid' ? 'grid gap-3 lg:grid-cols-2' : 'grid gap-3'}>
+                  {filteredPastMatches.map(match => <CompactMatchCard key={match.id} match={match} onDetails={() => handleOpenMatchDetail(match)} onFormation={() => handleOpenFormations(match)} />)}
                 </div>}
             </TabsContent>
           </Tabs>

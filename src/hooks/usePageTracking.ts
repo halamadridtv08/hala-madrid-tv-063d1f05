@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
+import { articleKeyFromPath } from '@/lib/analyticsMetrics';
 import { useAuth } from '@/contexts/AuthContext';
 
 const SUPABASE_URL = "https://qjnppcfbywfazwolfppo.supabase.co";
@@ -72,9 +73,33 @@ export const usePageTracking = () => {
   const { isAdmin, isModerator } = useAuth();
 
   useEffect(() => {
+    if (isAdmin || isModerator || location.pathname.startsWith('/admin')) return;
+    const trackClick = (event: MouseEvent) => {
+      if (!(event.target instanceof Element)) return;
+      const target = event.target.closest('a,button,[role="button"]');
+      if (!target) return;
+      const href = target.getAttribute('href');
+      let destination: string | null = null;
+      if (href) {
+        const url = new URL(href, window.location.href);
+        if (url.origin === window.location.origin) destination = articleKeyFromPath(url.pathname);
+      }
+      const key = destination || articleKeyFromPath(location.pathname);
+      if (!key) return;
+      void supabase.rpc('record_article_click', {
+        p_article_key: key,
+        p_event_type: destination ? 'open' : href ? 'link' : 'button',
+        p_visitor_id: getVisitorId(),
+      }).then(({ error }) => { if (error) console.error('Error tracking article click:', error); });
+    };
+    document.addEventListener('click', trackClick, true);
+    return () => document.removeEventListener('click', trackClick, true);
+  }, [location.pathname, isAdmin, isModerator]);
+
+  useEffect(() => {
     const trackPageView = async () => {
       // Skip tracking for admins and moderators
-      if (isAdmin || isModerator) {
+      if (isAdmin || isModerator || location.pathname.startsWith('/admin')) {
         return;
       }
 
@@ -115,18 +140,6 @@ export const usePageTracking = () => {
         console.error('Error tracking page view:', error);
       }
 
-      // If it's an article page, track article view
-      const articleMatch = location.pathname.match(/\/article\/([a-f0-9-]+)/i);
-      if (articleMatch) {
-        const articleId = articleMatch[1];
-        
-        // Insert into article_view_history
-        await supabase.from('article_view_history').insert({
-          article_id: articleId,
-          visitor_id: visitorId,
-          user_id: userId,
-        });
-      }
     };
 
     // Small delay to ensure page title is updated
